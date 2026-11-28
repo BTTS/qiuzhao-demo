@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秋招肉鸽 · 面试卡牌战斗 Demo</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --border: #e3e6ea;
+    --text: #1f2329;
+    --muted: #8a919c;
+    --show: #e5484d;   /* 展示牌 */
+    --mind: #2f6fed;   /* 心态牌 */
+    --skill: #18a058;  /* 技能牌 */
+    --status: #7b3ff2; /* 状态牌 */
+    --doubt: #f59e0b;  /* 疑虑 */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  #app { width: 100%; max-width: 460px; }
+  h1 { font-size: 18px; text-align: center; margin: 4px 0 12px; }
+
+  /* HUD */
+  #hud { display: flex; gap: 8px; margin-bottom: 12px; }
+  .stat {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; text-align: center;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .stat .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* 面试官区 */
+  #enemy {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; margin-bottom: 10px;
+  }
+  #enemy .name { font-size: 14px; font-weight: 600; }
+  #enemy .tier { font-size: 12px; color: var(--muted); }
+  .bar-wrap { height: 10px; background: #eef0f2; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .bar { height: 100%; background: var(--doubt); border-radius: 6px; transition: width .25s; }
+
+  /* 日志 */
+  #log {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 12px; min-height: 44px; max-height: 120px;
+    overflow-y: auto; font-size: 13px; line-height: 1.6;
+  }
+  #log .item { color: var(--muted); }
+  #log .item.enemy { color: #c2410c; }
+  #log .item.win { color: var(--skill); font-weight: 600; }
+  #log .item.lose { color: var(--show); font-weight: 600; }
+
+  /* 手牌 */
+  #handTitle { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  #hand { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; min-height: 100px; }
+  .card {
+    width: 132px; background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 10px; cursor: pointer; position: relative;
+    transition: transform .08s, box-shadow .08s; user-select: none;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+  .card.disabled { opacity: .45; cursor: not-allowed; }
+  .card.disabled:hover { transform: none; box-shadow: none; }
+  .card .cost {
+    position: absolute; top: 8px; right: 8px; width: 22px; height: 22px;
+    border-radius: 50%; background: #1f2329; color: #fff; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .card .cost.cheap { background: var(--skill); }
+  .card .cname { font-size: 14px; font-weight: 600; padding-right: 22px; }
+  .card .ctag { font-size: 11px; margin-top: 4px; }
+  .card .cdesc { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .card.show { border-color: var(--show); }
+  .card.show .ctag { color: var(--show); }
+  .card.mind { border-color: var(--mind); }
+  .card.mind .ctag { color: var(--mind); }
+  .card.skill { border-color: var(--skill); }
+  .card.skill .ctag { color: var(--skill); }
+  .card.status { border-color: var(--status); }
+  .card.status .ctag { color: var(--status); }
+
+  /* 操作区 */
+  #actions { display: flex; gap: 8px; }
+  button {
+    flex: 1; padding: 12px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer; color: #fff;
+  }
+  #endTurn { background: #1f2329; }
+  #endTurn:disabled { opacity: .4; cursor: not-allowed; }
+  #restart { background: var(--mind); }
+  #helpBtn { background: #fff; color: var(--text); border: 1.5px solid var(--border); flex: 0 0 auto; padding: 12px 16px; }
+
+  /* 弹窗 / 引导 */
+  #mask, #guideMask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: center; justify-content: center;
+  }
+  #panel, #guidePanel {
+    background: #fff; border-radius: 14px; padding: 28px 32px;
+    text-align: center; max-width: 340px;
+  }
+  #panel h2 { font-size: 22px; margin-bottom: 8px; }
+  #panel p { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  #again { background: var(--skill); padding: 12px 28px; }
+
+  #guidePanel h2 { font-size: 20px; margin-bottom: 12px; }
+  #guidePanel p { font-size: 14px; color: var(--muted); line-height: 1.8; margin-bottom: 20px; text-align: left; }
+  #guideStep { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .guideBtns { display: flex; gap: 8px; }
+  .guideBtns button { flex: 1; }
+  #guidePrev { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+  #guideNext { background: var(--skill); }
+  #guideSkip { background: transparent; color: var(--muted); border: none; flex: 0 0 auto; padding: 12px 8px; font-weight: 400; }
+  .type-legend { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>秋招肉鸽 · 面试卡牌战斗</h1>
+
+  <div id="hud">
+    <div class="stat">
+      <div class="label">心态值</div>
+      <div class="value" id="mindVal">20/20</div>
+      <div class="sub" id="shieldVal">护盾 0</div>
+    </div>
+    <div class="stat">
+      <div class="label">精力</div>
+      <div class="value" id="energyVal">3</div>
+      <div class="sub">回合内出牌消耗</div>
+    </div>
+    <div class="stat">
+      <div class="label">面试官疑虑</div>
+      <div class="value" id="doubtVal">12</div>
+      <div class="sub">削到 0 录用</div>
+    </div>
+  </div>
+
+  <div id="enemy">
+    <div class="name">面试官 <span class="tier" id="tierTxt">（中小厂 · 难度 12）</span></div>
+    <div class="bar-wrap"><div class="bar" id="doubtBar" style="width:100%"></div></div>
+  </div>
+
+  <div id="log"><span class="item">你走进了面试间，开始投递这家中厂……</span></div>
+
+  <div id="handTitle">你的手牌（点击出牌，展示牌可触发 combo）</div>
+  <div id="hand"></div>
+
+  <div id="actions">
+    <button id="endTurn">结束回合</button>
+    <button id="helpBtn">玩法</button>
+    <button id="restart">重新开局</button>
+  </div>
+  <div class="type-legend">红=展示（削疑虑）· 蓝=心态（护盾/回心态）· 绿=技能（抽牌/加精力）· 紫=状态（持续增益）</div>
+</div>
+
+<!-- 胜负弹窗 -->
+<div id="mask">
+  <div id="panel">
+    <h2 id="resultTitle">上岸成功</h2>
+    <p id="resultDesc"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+
+<!-- 新手引导 -->
+<div id="guideMask">
+  <div id="guidePanel">
+    <div id="guideStep">1 / 4</div>
+    <h2 id="guideTitle">目标</h2>
+    <p id="guideText"></p>
+    <div class="guideBtns">
+      <button id="guidePrev">上一步</button>
+      <button id="guideNext">下一步</button>
+      <button id="guideSkip">跳过</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ 配置（与 assets/scripts/config/CardConfig.ts 一致） ============
+const CARD_CONFIGS = {
+  project:   { name:'项目经历', type:'show',   cost:1, effects:[{t:'reduceDoubt',v:3}],                        desc:'疑虑 -3；同回合打过实习时额外 -1' },
+  intern:    { name:'实习经历', type:'show',   cost:1, effects:[{t:'reduceDoubt',v:2}],                        desc:'疑虑 -2；联动：使项目 +1' },
+  coreSkill: { name:'核心技能', type:'show',   cost:2, effects:[{t:'reduceDoubt',v:5}],                        desc:'疑虑 -5' },
+  award:     { name:'竞赛获奖', type:'show',   cost:2, effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}],     desc:'疑虑 -4，抽 1 张' },
+  calm:      { name:'自我调节', type:'mind',   cost:1, effects:[{t:'gainShield',v:3}],                         desc:'获得 3 护盾' },
+  breathe:   { name:'深呼吸',   type:'mind',   cost:0, effects:[{t:'gainShield',v:1},{t:'drawCard',v:1}],      desc:'护盾 +1，抽 1 张' },
+  honest:    { name:'坦诚回应', type:'mind',   cost:1, effects:[{t:'healMind',v:3}],                           desc:'回 3 心态' },
+  askBack:   { name:'反问',     type:'skill',  cost:1, effects:[{t:'drawCard',v:2}],                           desc:'抽 2 张' },
+  referral:  { name:'内推',     type:'skill',  cost:1, effects:[{t:'reduceCost',v:1},{t:'gainEnergy',v:1}],    desc:'本回合展示牌费用 -1；下回合精力 +1' },
+  confidence:{ name:'自信气场', type:'status', cost:1, effects:[{t:'buffShow',v:1}],                           desc:'本场所有展示牌疑虑削减 +1' },
+};
+const STARTER_DECK = ['project','project','intern','calm','calm','breathe','askBack'];
+const BASE_MIND = 20, BASE_ENERGY = 3, HAND_SIZE = 5, ENEMY_DOUBT = 12;
+const TYPE_TAG = { show:'展示', mind:'心态', skill:'技能', status:'状态' };
+
+// ============ 战斗状态（与 BattleState.ts 一致） ============
+let state;
+
+function newState() {
+  return {
+    mind: BASE_MIND, maxMind: BASE_MIND, shield: 0,
+    energy: BASE_ENERGY, maxEnergy: BASE_ENERGY,
+    doubt: ENEMY_DOUBT,
+    drawPile: [], hand: [], discardPile: [],
+    playedInternThisTurn: false, showCostReduction: 0,
+    pendingEnergyBonus: 0, buffShowValue: 0,
+    turn: 0, phase: 'player', lastEnemyAction: '',
+  };
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function startBattle() {
+  state = newState();
+  for (const id of STARTER_DECK) state.drawPile.push(id);
+  shuffle(state.drawPile);
+  startPlayerTurn();
+}
+
+function startPlayerTurn() {
+  state.phase = 'player';
+  state.turn++;
+  state.energy = state.maxEnergy + state.pendingEnergyBonus;
+  state.pendingEnergyBonus = 0;
+  state.playedInternThisTurn = false;
+  state.showCostReduction = 0;
+  drawCards(HAND_SIZE);
+}
+
+function drawCards(n) {
+  for (let i = 0; i < n; i++) {
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) break;
+      state.drawPile = state.discardPile.splice(0);
+      shuffle(state.drawPile);
+    }
+    const c = state.drawPile.pop();
+    if (c) state.hand.push(c);
+  }
+}
+
+function getCardCost(id) {
+  let cost = CARD_CONFIGS[id].cost;
+  if (CARD_CONFIGS[id].type === 'show') cost -= state.showCostReduction;
+  return Math.max(0, cost);
+}
+
+function playCard(index) {
+  if (state.phase !== 'player') return;
+  const id = state.hand[index];
+  if (!id) return;
+  const cost = getCardCost(id);
+  if (state.energy < cost) { log('精力不足，无法打出「' + CARD_CONFIGS[id].name + '」'); return; }
+
+  state.energy -= cost;
+  state.hand.splice(index, 1);
+  if (id === 'intern') state.playedInternThisTurn = true;
+
+  for (const eff of CARD_CONFIGS[id].effects) applyEffect(eff, id);
+  state.discardPile.push(id);
+  log('打出「' + CARD_CONFIGS[id].name + '」');
+  checkEnd();
+  render();
+}
+
+function applyEffect(eff, id) {
+  const cfg = CARD_CONFIGS[id];
+  switch (eff.t) {
+    case 'reduceDoubt': {
+      let v = eff.v;
+      if (cfg.type === 'show') v += state.buffShowValue;
+      if (id === 'project' && state.playedInternThisTurn) v += 1;
+      state.doubt = Math.max(0, state.doubt - v);
+      break;
+    }
+    case 'gainShield': state.shield += eff.v; break;
+    case 'healMind': state.mind = Math.min(state.maxMind, state.mind + eff.v); break;
+    case 'drawCard': drawCards(eff.v); break;
+    case 'gainEnergy': state.pendingEnergyBonus += eff.v; break;
+    case 'reduceCost': state.showCostReduction += eff.v; break;
+    case 'buffShow': state.buffShowValue += eff.v; break;
+  }
+}
+
+function endTurn() {
+  if (state.phase !== 'player') return;
+  state.discardPile.push(...state.hand);
+  state.hand = [];
+  enemyTurn();
+  render();
+}
+
+function enemyTurn() {
+  state.phase = 'enemy';
+  const roll = 1 + Math.floor(Math.random() * 6);
+  if (roll <= 3) { state.lastEnemyAction = '面试官出基础题：心态 -1'; damageMind(1); }
+  else if (roll <= 5) { state.lastEnemyAction = '面试官出难题：心态 -2'; damageMind(2); }
+  else { state.lastEnemyAction = '面试官追问：疑虑 +1，心态 -1'; state.doubt += 1; damageMind(1); }
+  log(state.lastEnemyAction, 'enemy');
+  checkEnd();
+  if (state.phase === 'enemy') startPlayerTurn();
+}
+
+function damageMind(v) {
+  if (state.shield > 0) {
+    const absorbed = Math.min(state.shield, v);
+    state.shield -= absorbed; v -= absorbed;
+  }
+  state.mind = Math.max(0, state.mind - v);
+}
+
+function checkEnd() {
+  if (state.doubt <= 0) state.phase = 'won';
+  else if (state.mind <= 0) state.phase = 'lost';
+}
+
+// ============ 渲染 ============
+const logBox = document.getElementById('log');
+function log(msg, cls) {
+  const d = document.createElement('span');
+  d.className = 'item ' + (cls || '');
+  d.textContent = ' · ' + msg;
+  logBox.appendChild(d);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function render() {
+  document.getElementById('mindVal').textContent = state.mind + '/' + state.maxMind;
+  document.getElementById('shieldVal').textContent = '护盾 ' + state.shield;
+  document.getElementById('energyVal').textContent = state.energy;
+  document.getElementById('doubtVal').textContent = state.doubt;
+  document.getElementById('doubtBar').style.width = Math.max(0, state.doubt / ENEMY_DOUBT * 100) + '%';
+  document.getElementById('endTurn').disabled = state.phase !== 'player';
+
+  const handBox = document.getElementById('hand');
+  handBox.innerHTML = '';
+  state.hand.forEach((id, i) => {
+    const cfg = CARD_CONFIGS[id];
+    const cost = getCardCost(id);
+    const cheap = cost < cfg.cost;
+    const el = document.createElement('div');
+    el.className = 'card ' + cfg.type + (state.energy < cost ? ' disabled' : '');
+    el.innerHTML =
+      '<div class="cost ' + (cheap ? 'cheap' : '') + '">' + cost + '</div>' +
+      '<div class="cname">' + cfg.name + '</div>' +
+      '<div class="ctag">' + TYPE_TAG[cfg.type] + '牌</div>' +
+      '<div class="cdesc">' + cfg.desc + '</div>';
+    el.onclick = () => playCard(i);
+    handBox.appendChild(el);
+  });
+
+  if (state.phase === 'won') showResult(true);
+  else if (state.phase === 'lost') showResult(false);
+}
+
+function showResult(win) {
+  document.getElementById('resultTitle').textContent = win ? '上岸成功 🎉' : '面试崩盘';
+  document.getElementById('resultTitle').style.color = win ? '#18a058' : '#e5484d';
+  document.getElementById('resultDesc').textContent = win
+    ? '疑虑值削到 0，你拿下了这家 Offer！'
+    : '心态值归零，这次投递作废。再试一局？';
+  document.getElementById('mask').style.display = 'flex';
+}
+
+function resetLog() {
+  logBox.innerHTML = '<span class="item">你走进了面试间，开始投递这家中厂……</span>';
+}
+
+// ============ 新手引导 ============
+const GUIDE = [
+  { t:'目标', p:'把面试官的「疑虑值」（顶部黄色条）削到 0，就能拿到 Offer；同时守住自己的「心态值」，别让它归零。' },
+  { t:'出牌', p:'点击下方手牌即可出牌，每张卡消耗右上角的「精力」。精力每回合 3 点，回合开始自动回满。' },
+  { t:'combo 连招', p:'先打「实习经历」再打「项目经历」，项目会额外多削 1 点疑虑；「内推」让本回合展示牌减费、下回合精力 +1；「自信气场」让本场所有展示牌 +1。' },
+  { t:'结束回合', p:'出完牌点「结束回合」，面试官会出题——掷骰 1~6 决定是基础题、难题还是追问。护盾会先挡掉心态伤害。' },
+];
+let guideIdx = 0;
+
+function showGuide() {
+  guideIdx = 0;
+  updateGuide();
+  document.getElementById('guideMask').style.display = 'flex';
+}
+function hideGuide() {
+  document.getElementById('guideMask').style.display = 'none';
+  try { localStorage.setItem('qz_guide_seen', '1'); } catch (e) {}
+}
+function updateGuide() {
+  document.getElementById('guideStep').textContent = (guideIdx + 1) + ' / ' + GUIDE.length;
+  document.getElementById('guideTitle').textContent = GUIDE[guideIdx].t;
+  document.getElementById('guideText').textContent = GUIDE[guideIdx].p;
+  document.getElementById('guidePrev').style.display = guideIdx === 0 ? 'none' : 'block';
+  document.getElementById('guideNext').textContent = guideIdx === GUIDE.length - 1 ? '开始游戏' : '下一步';
+}
+document.getElementById('guideNext').onclick = () => {
+  if (guideIdx < GUIDE.length - 1) { guideIdx++; updateGuide(); }
+  else hideGuide();
+};
+document.getElementById('guidePrev').onclick = () => { guideIdx--; updateGuide(); };
+document.getElementById('guideSkip').onclick = hideGuide;
+document.getElementById('helpBtn').onclick = showGuide;
+
+// ============ 启动 ============
+document.getElementById('endTurn').onclick = endTurn;
+document.getElementById('restart').onclick = () => { resetLog(); startBattle(); render(); };
+document.getElementById('again').onclick = () => {
+  document.getElementById('mask').style.display = 'none';
+  resetLog(); startBattle(); render();
+};
+
+startBattle();
+render();
+
+// 首次打开自动弹引导（本地已看过则跳过）
+let seen = false;
+try { seen = localStorage.getItem('qz_guide_seen') === '1'; } catch (e) {}
+if (!seen) showGuide();
+</script>
+</body>
+</html>
