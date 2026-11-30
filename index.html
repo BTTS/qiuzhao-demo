@@ -3,177 +3,763 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>秋招肉鸽 · 面试卡牌战斗 Demo</title>
+<title>求职手账 · 秋招肉鸽（V3）</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --border: #e3e6ea;
-    --text: #1f2329;
-    --muted: #8a919c;
-    --show: #e5484d;   /* 展示牌 */
-    --mind: #2f6fed;   /* 心态牌 */
-    --skill: #18a058;  /* 技能牌 */
-    --status: #7b3ff2; /* 状态牌 */
-    --doubt: #f59e0b;  /* 疑虑 */
+    --paper: #F8ECD7; --ink: #2B2B2B;
+    --line: rgba(120,100,70,.10);
+    --note-yellow: #F8C850; --note-blue: #8FB8DC; --note-green: #A8CCA0; --note-pink: #F0A8B8;
+    --seal-red: #D04030; --muted: #8a8373; --gold: #E8A33D; --purple: #A78BFA;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow: hidden; }
   body {
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    display: flex;
-    justify-content: center;
-    padding: 16px;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink);
+    display: flex; justify-content: center; padding: 10px 12px 18px;
+    background-color: var(--paper);
   }
-  #app { width: 100%; max-width: 460px; }
-  h1 { font-size: 18px; text-align: center; margin: 4px 0 12px; }
+  #app { width: 100%; max-width: 1400px; height: calc(100vh - 28px); display: flex; flex-direction: column; }
+
+  /* 顶部状态条（单行） */
+  .topbar { position: relative; z-index: 5; padding: 2px 3px 8px; }
+  .titlebar { display: flex; align-items: center; gap: 10px; }
+  h1 { font-family: "STKaiti","KaiTi","楷体","Kaiti SC",serif; font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  .seal { display: inline-block; color: var(--seal-red); border: 2.5px solid var(--seal-red); border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 700; line-height: 1.2; transform: rotate(-9deg); font-family: "STKaiti","KaiTi","楷体",serif; }
+  .topbtns { margin-left: auto; display: flex; gap: 6px; }
+  .topbtns button { padding: 6px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink); }
 
   /* HUD */
-  #hud { display: flex; gap: 8px; margin-bottom: 12px; }
-  .stat {
-    flex: 1; background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 12px; text-align: center;
-  }
-  .stat .label { font-size: 12px; color: var(--muted); }
-  .stat .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
-  .stat .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  #hud { display: flex; gap: 8px; }
+  .stat { flex: 1; background: #fff; border: 2px solid var(--ink); border-radius: 11px; padding: 7px 4px 6px; text-align: center; box-shadow: 2px 2px 0 rgba(43,43,43,.08); }
+  .stat .l { font-size: 11px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 700; margin-top: 1px; }
 
-  /* 面试官区 */
-  #enemy {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 14px; margin-bottom: 10px;
-  }
-  #enemy .name { font-size: 14px; font-weight: 600; }
-  #enemy .tier { font-size: 12px; color: var(--muted); }
-  .bar-wrap { height: 10px; background: #eef0f2; border-radius: 6px; margin-top: 8px; overflow: hidden; }
-  .bar { height: 100%; background: var(--doubt); border-radius: 6px; transition: width .25s; }
+  /* 页面内容 */
+  #content { flex: 1; }
+  .page { display: none; }
+  .page.active { display: block; }
 
-  /* 日志 */
-  #log {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 14px; margin-bottom: 12px; min-height: 44px; max-height: 120px;
-    overflow-y: auto; font-size: 13px; line-height: 1.6;
-  }
-  #log .item { color: var(--muted); }
-  #log .item.enemy { color: #c2410c; }
-  #log .item.win { color: var(--skill); font-weight: 600; }
-  #log .item.lose { color: var(--show); font-weight: 600; }
+  .sec { margin-bottom: 20px; }
+  .sec h3 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 15px; margin-bottom: 13px; display: flex; align-items: center; gap: 7px;
+            border-bottom: 2px dashed rgba(43,43,43,.28); padding-bottom: 5px; }
+  .sec h3::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--note-yellow); border: 1.5px solid var(--ink); display: inline-block; transform: rotate(-9deg); }
+  .sec h3 .hint { font-weight: 400; color: var(--muted); font-size: 10.5px; margin-left: auto; font-family: -apple-system,"PingFang SC",sans-serif; }
+
+  #pendingWrap { margin-bottom: 12px; padding: 9px 12px; background: var(--note-pink); border: 2px solid var(--ink); border-radius: 10px; font-size: 12.5px; font-weight: 700; }
+
+  #stats { display: flex; gap: 8px; margin-bottom: 12px; }
+  .stat-card { flex: 1; background: #fff; border: 2px solid var(--ink); border-radius: 11px; padding: 8px 6px; text-align: center; font-size: 11px; }
+  .stat-card .sn { font-weight: 700; font-size: 12px; }
+  .stat-card .sd { color: var(--muted); margin-top: 2px; }
+  .stat-card.up { background: var(--note-yellow); cursor: pointer; }
+
+  #actions { display: flex; gap: 7px; flex-wrap: wrap; }
+  #actions button { flex: 1; min-width: 78px; padding: 12px 6px; border: 2px solid var(--ink); border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.1); }
+  #btnDraw { background: var(--note-yellow); }
+  #btnFocus { background: var(--note-blue); }
+  #btnGrind { background: var(--note-green); }
+  #btnEndDay { background: var(--ink); color: #fff; }
+  #actions button:disabled { opacity: .35; cursor: not-allowed; }
+  #focusTag { display: block; font-size: 11px; color: var(--seal-red); font-weight: 700; margin-top: 8px; min-height: 15px; }
+
+  #log { min-height: 44px; max-height: 190px; overflow-y: auto; font-size: 12.5px; line-height: 1.9; margin-bottom: 12px; word-break: break-word;
+         border-left: 3px solid rgba(43,43,43,.16); padding-left: 13px; }
+  #log .item { color: var(--muted); } #log .item.win { color: #3a8f3f; font-weight: 700; } #log .item.enemy { color: var(--seal-red); font-weight: 600; } #log .item.hot { color: #b8741a; font-weight: 700; }
+
+  /* ===== 市场页：招聘启事墙（去表单：倾斜贴纸 + 图形化数值） ===== */
+  #market { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 22px; padding: 10px 6px 16px; align-items: start; }
+  .poster { position: relative; display: flex; flex-direction: column; min-height: 142px; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 16px 14px 15px; cursor: pointer;
+            transform: rotate(-1.4deg); transition: transform .15s ease-out, box-shadow .15s; box-shadow: 4px 5px 0 rgba(43,43,43,.13); }
+  .poster:nth-child(2n) { transform: rotate(1.2deg); }
+  .poster:hover { transform: rotate(0deg) translateY(-5px); box-shadow: 6px 9px 0 rgba(43,43,43,.17); }
+  .poster::before { content: ''; position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(-4deg); width: 50px; height: 16px;
+            background: rgba(31,138,196,.3); border-left: 1px dashed rgba(0,0,0,.18); border-right: 1px dashed rgba(0,0,0,.18); }
+  .poster.top { min-height: 172px; background: #2B2B2B; color: #FFF8E7; border-color: #191919; box-shadow: 5px 7px 0 rgba(43,43,43,.28); }
+  .poster.big { min-height: 158px; }
+  .poster.top::before { background: rgba(246,201,80,.65); }
+  .p-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 18px; font-weight: 700; letter-spacing: .5px; line-height: 1.35; padding-right: 44px; }
+  .poster.top .p-name { font-size: 21px; }
+  .p-tier { position: absolute; top: 9px; right: 9px; font-size: 10.5px; font-weight: 800; color: #fff; background: #b9ad8d;
+            border: 2px solid var(--ink); border-radius: 4px; padding: 1px 6px; transform: rotate(6deg); }
+  .poster.top .p-tier { background: var(--gold); color: var(--ink); }
+  .poster.big .p-tier { background: var(--purple); }
+  .poster.mid .p-tier { background: var(--note-blue); }
+  .poster.small .p-tier { background: #b9ad8d; }
+  .p-limit { margin-top: 8px; font-size: 11px; font-weight: 800; color: #fff; background: var(--seal-red);
+             border: 2px solid var(--ink); border-radius: 3px; padding: 3px 8px; align-self: flex-start; transform: rotate(-1.5deg); }
+  .poster.limited { box-shadow: 5px 7px 0 rgba(208,64,48,.35); }
+  .p-mech { margin-top: 11px; font-size: 11.5px; font-weight: 700; color: var(--muted); border-top: 1.5px dashed rgba(43,43,43,.22); padding-top: 8px; }
+  .poster.top .p-mech { color: #b3ab97; border-top-color: rgba(255,255,255,.2); }
+  .poster:nth-child(3n+2) { margin-top: 18px; }
+  .p-row { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; }
+  .p-coin { display: inline-flex; align-items: center; gap: 4px; background: var(--gold); border: 2px solid var(--ink); border-radius: 999px;
+            padding: 1px 9px 1px 4px; font-size: 11.5px; font-weight: 800; color: var(--ink); }
+  .p-coin i { width: 14px; height: 14px; border-radius: 50%; background: #F8C850; border: 1.5px solid var(--ink); display: inline-block; }
+  .anger { display: inline-flex; gap: 2px; align-items: flex-end; }
+  .anger b { width: 7px; height: 12px; border: 1.5px solid var(--ink); border-radius: 2px; background: transparent; }
+  .anger b.on { background: var(--seal-red); }
+  .poster.top .anger b { border-color: #6d6759; }
+  .p-hire { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: auto; }
+  .poster.top .p-hire { color: #cbc3ae; }
+  .p-stamp { position: absolute; right: -9px; bottom: -10px; transform: rotate(-9deg); border: 2.5px solid var(--seal-red); color: var(--seal-red);
+             border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 800; background: #FFFDF3; letter-spacing: .3px; }
+  .poster.top .p-stamp { background: #2B2B2B; }
+  .p-stamp.hot { border-width: 3px; font-size: 12px; animation: stampPulse 1.4s infinite; }
+  @keyframes stampPulse { 0%,100% { transform: rotate(-9deg) scale(1); } 50% { transform: rotate(-9deg) scale(1.08); } }
+  .market-empty { font-size: 12.5px; color: var(--muted); }
+
+  /* ===== 已投页：赛跑（我 vs 公司） ===== */
+  #applied { display: flex; flex-direction: column; gap: 4px; }
+  .race { padding: 12px 0 14px; border-bottom: 2px dashed rgba(43,43,43,.22); }
+  .race:last-child { border-bottom: none; }
+  .race-head { display: flex; align-items: center; gap: 9px; }
+  .race-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16.5px; font-weight: 700; }
+  .strike-tag { font-size: 10.5px; font-weight: 800; background: var(--gold); border: 2px solid var(--ink); border-radius: 4px; padding: 0 5px; transform: rotate(-4deg); }
+  .race-go { margin-left: auto; border: 2.5px solid var(--ink); background: var(--note-yellow); border-radius: 8px; padding: 6px 15px;
+             font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.2); }
+  .race-go:hover { background: #ffd76b; }
+  .race-go:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .lane { position: relative; height: 27px; margin-top: 4px; }
+  .lane::before { content: ''; position: absolute; left: 30px; right: 44px; top: 50%; border-top: 2px dashed rgba(43,43,43,.2); }
+  .lane::after { content: ''; position: absolute; right: 40px; top: 50%; transform: translateY(-50%); height: 18px; border-right: 2.5px solid rgba(43,43,43,.35); }
+  .lane.rec::after { border-right-color: var(--gold); opacity: .95; }
+  .lane.fin::before { border-top-color: rgba(208,64,48,.45); }
+  .lane.fin::after { border-right-color: var(--seal-red); opacity: .75; }
+  .lane-tag { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: var(--muted); z-index: 2; }
+  .runner { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 25px; height: 25px; border-radius: 50%; border: 2.5px solid var(--ink);
+            display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; transition: left .32s ease-out; z-index: 3; }
+  .runner.me { background: var(--note-yellow); }
+  .runner.hr { background: var(--seal-red); color: #fff; }
+  .lane-num { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: var(--muted); z-index: 2; width: 38px; text-align: right; }
+  .race-warn { font-size: 10.5px; font-weight: 800; color: var(--seal-red); transform: rotate(-2deg); display: inline-block; }
+  .applied-empty { font-size: 12.5px; color: var(--muted); padding: 6px 0; }
+
+  /* ===== offer：盖章便签收集 ===== */
+  #offerBox { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px 14px; }
+  .offer-note { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 12px 11px 10px;
+                transform: rotate(-1.8deg); box-shadow: 3px 4px 0 rgba(43,43,43,.12); }
+  .offer-note:nth-child(2n) { transform: rotate(1.6deg); }
+  .offer-note .o-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 14px; font-weight: 700; padding-right: 34px; line-height: 1.35; }
+  .offer-note .stamp-plus { position: absolute; right: 5px; top: 6px; width: 31px; height: 31px; border: 3px solid var(--seal-red); border-radius: 50%;
+                color: var(--seal-red); display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; transform: rotate(-14deg); }
+  .offer-empty { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+  #offerTotal { grid-column: 1 / -1; font-family: "STKaiti","KaiTi","楷体",serif; font-size: 15.5px; font-weight: 700;
+                border-top: 2px dashed rgba(43,43,43,.25); padding-top: 9px; }
+
+  /* 战斗页沿用的血条 */
+  .barwrap { height: 10px; background: #f0ecdd; border: 1.5px solid var(--ink); border-radius: 6px; margin-top: 7px; overflow: hidden; }
+  .bar { height: 100%; border-radius: 4px; transition: width .2s; }
+  .bar.doubt { background: var(--gold); }
+  .bar.hire { background: var(--seal-red); }
+
+  .badge { display: inline-block; background: var(--seal-red); color: #fff; border-radius: 8px; font-size: 10px; padding: 1px 6px; margin-left: 4px; font-weight: 700; }
+
+  /* ===== 战斗页：面试间 ===== */
+  #battleMask { position: fixed; inset: 0; background: rgba(43,43,43,.62); display: none; align-items: center; justify-content: center; z-index: 20; padding: 10px; }
+  #battlePanel { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1060px; max-height: 97vh; overflow-y: auto; scrollbar-width: none;
+                 background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 13px 20px 15px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); }
+  #battlePanel .b-title { display: none; }
+
+  /* 顶栏 */
+  .b-top { display: flex; align-items: center; gap: 10px; padding-bottom: 9px; border-bottom: 2px dashed rgba(43,43,43,.25); }
+  .b-quit { border: 2.5px solid var(--ink); background: #FFFDF3; border-radius: 7px; padding: 5px 13px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--ink); }
+  .b-quit:hover { background: var(--note-yellow); }
+  .b-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 17px; font-weight: 700; }
+  .b-mech { font-size: 10.5px; font-weight: 800; background: var(--seal-red); color: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 1px 7px; transform: rotate(-3deg); }
+  .b-turn { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .b-turn.warn { color: var(--seal-red); }
+  .b-turn.warn #bTurn { font-size: 14px; }
+  .b-limit { display: none; margin-left: auto; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
+             background: var(--seal-red); color: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 1px 8px;
+             transform: rotate(-2deg); }
+  .b-limit.show { display: inline-flex; }
+  .b-limit + .b-turn { margin-left: 10px; }
+  .b-limit.hot { animation: limitPulse .8s ease-in-out infinite; }
+  @keyframes limitPulse { 0%,100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(-2deg) scale(1.09); } }
+
+  /* 舞台：左疑虑 右面试官 */
+  .b-stage { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 0 2px; }
+  #battlePanel::-webkit-scrollbar { width: 0; }
+  .b-barrow { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 7px; }
+  .b-stage .barwrap { height: 24px; border-width: 2.5px; border-radius: 4px; margin-top: 0; transform: rotate(-0.4deg); background: #fff;
+                      position: relative; overflow: visible; }
+  .b-stage .barwrap .bar { border-radius: 2px; }
+  .b-stage .barwrap::before, .b-stage .barwrap::after { content: ''; position: absolute; top: 50%; pointer-events: none; }
+  .b-stage .barwrap::before { left: -14px; width: 44px; height: 31px; transform: translateY(-50%) rotate(-4deg);
+                      background: url('assets/ui/bar_doubt_end_l.png') center/contain no-repeat; }
+  .b-stage .barwrap::after  { right: -13px; width: 39px; height: 27px; transform: translateY(-50%) rotate(3deg);
+                      background: url('assets/ui/bar_doubt_end_r.png') center/contain no-repeat; }
+  .b-stage .bar.doubt { background: var(--gold); }
+  .b-barmeta { display: flex; align-items: center; gap: 10px; }
+  .b-doubt-text { font-size: 12.5px; font-weight: 800; }
+  .b-action { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--seal-red); background: #FFFDF3; border: 2px solid var(--seal-red);
+              border-radius: 3px; padding: 3px 9px; transform: rotate(-1.4deg); }
+  .b-action:empty { display: none; }
+  .b-foe { height: clamp(112px, 22vh, 230px); width: auto; filter: drop-shadow(0 5px 0 rgba(43,43,43,.13)); animation: foeBob 3.4s ease-in-out infinite; }
+  @keyframes foeBob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-7px) rotate(1.2deg); } }
+  .b-foe.hurt { animation: foeHurt .36s ease-out; }
+  @keyframes foeHurt { 0%,100% { transform: translateX(0) rotate(0); } 22% { transform: translateX(-10px) rotate(-4deg); } 72% { transform: translateX(10px) rotate(4deg); } }
+
+  /* 状态小贴纸 */
+  .b-stats { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; padding: 0 0 4px; }
+  .b-chip { display: inline-flex; align-items: center; gap: 6px; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 999px;
+            padding: 4px 13px 4px 9px; font-size: 12px; font-weight: 800; box-shadow: 2px 2px 0 rgba(43,43,43,.1); }
+  .b-chip:nth-child(2n) { transform: rotate(1.2deg); }
+  .b-chip:nth-child(3n) { transform: rotate(-1.4deg); }
+  .b-chip i.ico { display: inline-flex; width: 18px; height: 18px; }
+  .b-chip i.ico img { width: 100%; height: 100%; object-fit: contain; }
+  .b-chip.disc { display: none; background: var(--note-green); border-style: dashed; font-size: 11px; padding: 3px 11px; }
+  .b-chip.disc.show { display: inline-flex; }
+  .hud-avatar svg { width: 21px; height: 21px; }
+  .b-chip b { font-size: 14px; }
+  .b-mod { font-size: 10.5px; color: var(--muted); text-align: center; margin-bottom: 4px; }
+
+  /* 预测条与工具 */
+  .b-forecast { display: none; align-self: center; font-size: 11.5px; font-weight: 800; color: #5f5a4e;
+                background: #FFFDF3; border: 2px solid rgba(43,43,43,.4); border-radius: 999px; padding: 2px 13px; margin-bottom: 2px; }
+  .b-forecast.show { display: inline-block; }
+  .b-forecast b { color: var(--seal-red); }
+  .b-forecast .fc-ico { width: 15px; height: 15px; object-fit: contain; margin-right: 5px; vertical-align: -2px; }
+  .b-tools { display: none; gap: 8px; justify-content: center; margin-bottom: 3px; }
+  .b-tools.show { display: flex; }
+  .b-tool { border: 2px solid var(--ink); background: #FFFDF3; border-radius: 6px; padding: 3px 11px; font-size: 11px; font-weight: 800;
+            cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.12); }
+  .b-tool:hover { background: var(--note-yellow); }
+  .b-tool:disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }
+
+  /* 猜题 / 预读 弹层 */
+  #guessMask, #peekMask { position: fixed; inset: 0; background: rgba(43,43,43,.55); display: none; align-items: center; justify-content: center; z-index: 26; }
+  #guessMask.show, #peekMask.show { display: flex; }
+  #guessPanel, #peekPanel { background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 18px 20px 16px;
+                box-shadow: 6px 7px 0 rgba(0,0,0,.25); transform: rotate(-0.5deg); text-align: center; }
+  .g-title { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .g-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+  .g-btns { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+  .g-btns button { border: 2.5px solid var(--ink); background: #FFFDF3; border-radius: 6px; padding: 7px 14px; font-size: 13px; font-weight: 800;
+                   cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.16); }
+  .g-btns button:hover { background: var(--note-yellow); }
+  .g-btns button .q-ico { width: 17px; height: 17px; object-fit: contain; margin-right: 5px; vertical-align: -3px; }
 
   /* 手牌 */
-  #handTitle { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  #hand { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; min-height: 100px; }
-  .card {
-    width: 132px; background: var(--card); border: 1.5px solid var(--border);
-    border-radius: 10px; padding: 10px; cursor: pointer; position: relative;
-    transition: transform .08s, box-shadow .08s; user-select: none;
-  }
-  .card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
-  .card.disabled { opacity: .45; cursor: not-allowed; }
-  .card.disabled:hover { transform: none; box-shadow: none; }
-  .card .cost {
-    position: absolute; top: 8px; right: 8px; width: 22px; height: 22px;
-    border-radius: 50%; background: #1f2329; color: #fff; font-size: 12px;
-    display: flex; align-items: center; justify-content: center; font-weight: 700;
-  }
-  .card .cost.cheap { background: var(--skill); }
-  .card .cname { font-size: 14px; font-weight: 600; padding-right: 22px; }
-  .card .ctag { font-size: 11px; margin-top: 4px; }
-  .card .cdesc { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
-  .card.show { border-color: var(--show); }
-  .card.show .ctag { color: var(--show); }
-  .card.mind { border-color: var(--mind); }
-  .card.mind .ctag { color: var(--mind); }
-  .card.skill { border-color: var(--skill); }
-  .card.skill .ctag { color: var(--skill); }
-  .card.status { border-color: var(--status); }
-  .card.status .ctag { color: var(--status); }
+  #bHand { display: flex; flex-wrap: wrap; gap: 12px; padding: 2px 2px 0; margin-bottom: 4px; justify-content: center; }
+  .bc { flex: 0 0 112px; border: none; border-radius: 0; padding: 12px 11px 19px; cursor: pointer; position: relative; min-height: 108px;
+        background-size: 100% 100%; background-repeat: no-repeat; background-position: center;
+        filter: drop-shadow(2.5px 3px 0 rgba(43,43,43,.16)); transition: transform .12s ease-out, filter .12s; }
+  .bc:nth-child(2n) { transform: rotate(0.9deg); }
+  .bc:nth-child(3n) { transform: rotate(-0.8deg); }
+  .bc:hover { transform: rotate(0deg) translateY(-7px); filter: drop-shadow(4px 8px 0 rgba(43,43,43,.2)); }
+  .bc .bcost { position: absolute; top: -9px; left: -7px; width: 25px; height: 25px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink);
+               display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+  .bc .btype { font-size: 10px; font-weight: 800; text-align: center; margin-top: 2px; opacity: .8; }
+  .bc .bname { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 14.5px; font-weight: 700; text-align: center; margin-top: 5px; line-height: 1.3; }
+  .bc .bshort { font-size: 12px; text-align: center; margin-top: 5px; color: #4a463c; line-height: 1.45; font-weight: 700; }
+  .bc.show   { background-color: var(--note-yellow); background-image: url('assets/card/bg_show.png'); }
+  .bc.mind   { background-color: var(--note-blue);   background-image: url('assets/card/bg_mind.png'); }
+  .bc.skill  { background-color: var(--note-green);  background-image: url('assets/card/bg_skill.png'); }
+  .bc.status { background-color: var(--note-pink);   background-image: url('assets/card/bg_status.png'); }
+  .bc.cant { opacity: .38; cursor: not-allowed; filter: none; }
+  .bc.cant:hover { transform: none; }
+  #bPile { position: relative; text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 7px; padding-left: 20px; }
+  #bPile::before { content: ''; position: absolute; left: 50%; margin-left: -84px; top: 50%; transform: translateY(-50%) rotate(-7deg);
+                   width: 14px; height: 19px; background: url('assets/card/back.png') center/cover no-repeat; opacity: .95; }
+  #bBtns { display: flex; gap: 10px; }
+  #bBtns button { border: 2.5px solid var(--ink); border-radius: 7px; font-size: 14.5px; font-weight: 800; cursor: pointer; color: var(--ink); letter-spacing: 1px; }
+  #bEndTurn { flex: 1; background: var(--ink); color: #fff !important; padding: 11px; box-shadow: 4px 4px 0 rgba(43,43,43,.22); }
+  #bEndTurn:hover { background: #414141; }
+  /* 止损按钮就是顶栏的 .b-quit，不能隐藏 */
 
-  /* 操作区 */
-  #actions { display: flex; gap: 8px; }
-  button {
-    flex: 1; padding: 12px; border: none; border-radius: 10px;
-    font-size: 15px; font-weight: 600; cursor: pointer; color: #fff;
-  }
-  #endTurn { background: #1f2329; }
-  #endTurn:disabled { opacity: .4; cursor: not-allowed; }
-  #restart { background: var(--mind); }
-  #helpBtn { background: #fff; color: var(--text); border: 1.5px solid var(--border); flex: 0 0 auto; padding: 12px 16px; }
-
-  /* 弹窗 / 引导 */
-  #mask, #guideMask {
-    position: fixed; inset: 0; background: rgba(0,0,0,.45);
-    display: none; align-items: center; justify-content: center;
-  }
-  #panel, #guidePanel {
-    background: #fff; border-radius: 14px; padding: 28px 32px;
-    text-align: center; max-width: 340px;
-  }
-  #panel h2 { font-size: 22px; margin-bottom: 8px; }
-  #panel p { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
-  #again { background: var(--skill); padding: 12px 28px; }
-
+  /* 弹窗 */
+  #mask, #guideMask { position: fixed; inset: 0; background: rgba(43,43,43,.5); display: none; align-items: center; justify-content: center; z-index: 30; }
+  #panel, #guidePanel { position: relative; background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 28px 30px 24px;
+                        text-align: center; max-width: 360px; box-shadow: 7px 9px 0 rgba(43,43,43,.25); transform: rotate(-0.4deg);
+                        /* 矮窗口（笔记本 768 高）时整块会被裁掉，加高度上限 + 内部滚动 */
+                        max-height: 88vh; overflow-y: auto; }
+  #panel::before, #guidePanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+                        width: 82px; height: 20px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+  #panel h2, #guidePanel h2 { font-size: 22px; margin-bottom: 8px; font-family: "STKaiti","KaiTi","楷体",serif; }
+  .result-art { height: 132px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
+  .result-art img { max-height: 132px; max-width: 100%; }
+  .result-art.empty { border: 2px dashed rgba(43,43,43,.3); border-radius: 3px; }
+  .result-art.empty::before { content: '插画位 assets/result/win.png'; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+  .result-art.empty.lose::before { content: '插画位 assets/result/lose.png'; }
+  #panel p { font-size: 14px; color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
+  #again { background: var(--note-yellow); color: var(--ink); border: 2.5px solid var(--ink); padding: 12px 30px; border-radius: 7px; font-size: 15px; font-weight: 800;
+           cursor: pointer; box-shadow: 3px 3px 0 rgba(43,43,43,.2); }
+  #again:hover { background: #ffd76b; }
   #guidePanel h2 { font-size: 20px; margin-bottom: 12px; }
   #guidePanel p { font-size: 14px; color: var(--muted); line-height: 1.8; margin-bottom: 20px; text-align: left; }
   #guideStep { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
   .guideBtns { display: flex; gap: 8px; }
-  .guideBtns button { flex: 1; }
-  #guidePrev { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
-  #guideNext { background: var(--skill); }
-  #guideSkip { background: transparent; color: var(--muted); border: none; flex: 0 0 auto; padding: 12px 8px; font-weight: 400; }
-  .type-legend { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+  .guideBtns button { flex: 1; padding: 10px; border: 2.5px solid var(--ink); border-radius: 6px; font-size: 14px; font-weight: 800; cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.15); }
+  #guidePrev { background: #fff; } #guideNext { background: var(--note-yellow); }
+  #guideSkip { background: transparent; color: var(--muted); border: none !important; flex: 0 0 auto; padding: 10px 8px; font-weight: 400; }
+
+  /* ===== 伤害飘字（老G P1-6：不看疑虑条也知道打多少）===== */
+  .dmg-float { position: absolute; top: 34%; left: 50%; font-size: 22px; font-weight: 800;
+               font-family: "PingFang SC","Microsoft YaHei",sans-serif; pointer-events: none;
+               transform: translate(-50%, -50%); z-index: 8; text-shadow: 0 1px 2px rgba(255,255,255,.9), 0 0 3px rgba(255,255,255,.7); }
+  .dmg-float.lv1 { color: #2B2B2B; }
+  .dmg-float.lv2 { color: #C97B2B; }
+  .dmg-float.lv3 { color: #D04030; font-size: 26px; }
+  .dmg-float.play { animation: dmgFloat .7s linear forwards; }
+  @keyframes dmgFloat {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, calc(-50% - 28px)); }
+  }
+  .hud-sfx { background: none; border: none; font-size: 15px; line-height: 1; cursor: pointer; padding: 2px; color: #6b6455; }
+  .hud-sfx.off { opacity: .45; }
+
+  /* ===== VFX 特效层 ===== */
+  #vfxLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .vfx-img { position: absolute; opacity: 0; }
+  .vfx-seal { top: 36%; left: 50%; width: 170px; height: 170px; transform: translate(-50%, -50%); }
+  /* 印章是空芯 PNG，「录用」二字用 CSS 文字压上去（可改字号/换语言，且不会写错字） */
+  .vfx-seal img { width: 100%; height: 100%; display: block; }
+  .vfx-seal .seal-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                   font-family: "STKaiti","KaiTi","楷体",serif; font-size: 47px; font-weight: 700; line-height: 1;
+                   color: #C9302A; letter-spacing: 1px; transform: rotate(-8deg) translateY(-1px); }
+  .vfx-combo { top: 22%; left: 50%; width: 150px; transform: translate(-50%, -50%); }
+  .vfx-hit { top: 36%; left: 50%; width: 150px; height: 150px; transform: translate(-50%, -50%); }
+  .vfx-bubble { top: 20%; left: 36%; width: 110px; transform: translate(-50%, -50%); }
+  .vfx-seal.play { animation: sealDrop 1.1s ease-out; }
+  .vfx-combo.play { animation: comboPop 0.85s ease-out; }
+  .vfx-hit.play { animation: hitBurst 0.45s ease-out; }
+  .vfx-bubble.play { animation: bubblePop 0.9s ease-out; }
+  @keyframes sealDrop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6) rotate(-14deg); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+  }
+  @keyframes comboPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+    35% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  }
+  @keyframes hitBurst {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+  }
+  @keyframes bubblePop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  }
+  .vfx-confetti { position: absolute; width: 22px; height: 22px; opacity: 0; }
+  .vfx-confetti.play { animation: confettiFall 0.8s ease-out forwards; }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+  }
+
+  /* ===== 手账日记风（日期标题 / 精力点 / 待办 / 翻页） ===== */
+  .day-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .day-title { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+  .mood { font-size: 11.5px; color: var(--muted); }
+  .energy-row { display: flex; align-items: center; gap: 8px; }
+  .energy-label { font-size: 11.5px; color: #5f5e5a; }
+  .energy-dots { font-size: 14px; letter-spacing: 2px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #e7e1ce; border: 1.5px solid var(--ink); margin-right: 4px; }
+  .dot.on { background: var(--gold); }
+  .stat-line { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .stat-seg { padding: 1px 2px; }
+  .stat-seg.up { background: var(--note-yellow); border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 4px; cursor: pointer; color: var(--ink); font-weight: 700; }
+  /* 今日待办：三张倾斜便签 */
+  #todoList { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; padding-top: 10px; }
+  .memo { position: relative; flex: 1 1 158px; min-height: 108px; padding: 20px 15px 16px; border: 2.5px solid var(--ink); border-radius: 2px; cursor: pointer;
+          transform: rotate(-2.6deg); transition: transform .14s ease-out, box-shadow .14s; box-shadow: 4px 4px 0 rgba(43,43,43,.13); }
+  .memo:nth-child(2n) { transform: rotate(1.8deg); margin-top: 13px; }
+  .memo:nth-child(3n) { margin-top: 5px; }
+  .memo:hover { transform: rotate(0deg) translateY(-5px); box-shadow: 5px 7px 0 rgba(43,43,43,.16); }
+  .memo::before { content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-5deg); width: 46px; height: 15px;
+                  background: rgba(43,43,43,.15); border-left: 1px dashed rgba(255,255,255,.45); border-right: 1px dashed rgba(255,255,255,.45); }
+  .memo.yellow { background: var(--note-yellow); }
+  .memo.blue { background: var(--note-blue); }
+  .memo.green { background: var(--note-green); }
+  .memo-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 19px; font-weight: 700; color: var(--ink); }
+  .memo-desc { font-size: 11.5px; color: #4a463c; margin-top: 6px; font-weight: 600; }
+  .memo.disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }
+  .memo.disabled:hover { transform: rotate(-2.6deg); }
+  #btnEndDay { width: 100%; background: var(--ink); color: #fff; border: none; border-radius: 8px; padding: 15px; font-size: 14.5px; font-weight: 700;
+               cursor: pointer; margin-bottom: 14px; letter-spacing: 2px; transform: rotate(-0.4deg); box-shadow: 4px 4px 0 rgba(43,43,43,.2); }
+  #btnEndDay:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+
+  /* ===== 书桌主界面 ===== */
+  #desk { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .desk-surface { position: relative; width: 100%; flex: 1; min-height: 340px; background: var(--paper); border: none; border-radius: 0; overflow: hidden; }
+
+  /* 顶部 HUD（像美术图的 Home / 头像 / 分数 / 齿轮） */
+  .hud { position: absolute; left: 18px; right: 18px; top: 15px; display: flex; align-items: center; z-index: 12; }
+  .hud-home { background: var(--ink); color: #fff; border: none; border-radius: 10px; padding: 9px 24px; font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+  .hud-home:hover { background: #414141; }
+  .hud-right { margin-left: auto; display: flex; align-items: center; gap: 11px; }
+  .mod-badge { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: #EDE6D6;
+               color: #6b5d3f; border: 1px solid #D8CDB4; cursor: help; white-space: nowrap; }
+  .mod-badge.hard { background: #F6E2DC; color: #A34A32; border-color: #E0BFB4; }
+  .mod-badge.easy { background: #E1EFD9; color: #3E7028; border-color: #C3DCB4; }
+  .hud-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .hud-score { font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: 1px; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+  .hud-gear { background: none; border: none; font-size: 21px; line-height: 1; cursor: pointer; padding: 2px; }
+
+  /* 桌面物件：真素材图 */
+  .desk-obj { position: absolute; z-index: 3; cursor: pointer; }
+  .desk-obj img { display: block; height: 100%; width: auto; transform: rotate(-1.5deg); transition: transform .16s ease-out, opacity .16s; }
+  .desk-obj:hover { z-index: 9; }
+  .desk-obj:hover img { transform: rotate(0deg) translateY(-8px); }
+  .desk-obj.static { cursor: default; }
+  .desk-obj.static:hover img { transform: rotate(-1.5deg); }
+  .obj-name { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%) rotate(-1.5deg); font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; border-bottom: 2px solid var(--ink); padding-bottom: 1px; }
+  .desk-obj.static .obj-name { border-bottom: none; color: #6f6455; font-weight: 600; }
+  .big-badge { background: var(--seal-red); color: #fff; border-radius: 9px; font-size: 11px; font-weight: 800; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+  .big-badge.zero { background: #b9ad8d; }
+
+  /* 屏幕里的实时内容（叠在素材屏上） */
+  .screen-live { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transform: rotate(-1.5deg); pointer-events: none; font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .screen-live .sl-t { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #5d5a52; }
+  .screen-live.stretch { align-items: stretch; justify-content: flex-start; gap: 3px; overflow: hidden; }
+  .sl-head { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #5d5a52; border-bottom: 1.5px solid rgba(43,43,43,.28); padding-bottom: 3px; }
+  .sl-head b { color: var(--seal-red); font-size: 11.5px; }
+  .sl-list { display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
+  .sl-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
+  .sl-row .n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .sl-row .m { flex: 0 0 auto; color: var(--seal-red); font-weight: 800; font-size: 10px; }
+  .sl-row .o { color: var(--seal-red); font-weight: 800; }
+  .sl-row .d { color: #8a8373; font-weight: 700; }
+
+  /* ===== 屏幕覆盖层（点物件打开） ===== */
+  body.screen-open .topbar { visibility: hidden; }
+  #screenOverlay { display:none; position:fixed; inset:0; z-index:15; background:rgba(43,43,43,.58); padding:16px; overflow-y:auto; }
+  #screenOverlay.show { display: flex; flex-direction: column; justify-content: center; }
+  #screenHead { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; margin: 0 auto 10px; }
+  #screenClose { padding:8px 14px; border:2px solid var(--ink); border-radius:9px; background:#F7F3E8; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink); }
+  #screenTitle { font-size:14px; font-weight:700; color:#fff; }
+  #screenOverlay #content { position: relative; width: 100%; max-width: 900px; flex: none; margin: 0 auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+      border-radius: 4px; padding: 22px 24px 18px; transform: rotate(-0.35deg); box-shadow: 7px 9px 0 rgba(43,43,43,.22); }
+  /* 选岗位 */
+  #jobMask { position: fixed; inset: 0; z-index: 35; background: rgba(43,43,43,.62); display: none;
+             align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  #jobPanel { position: relative; width: 100%; max-width: 860px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+              border-radius: 4px; padding: 26px 28px 24px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
+  #jobPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+              width: 96px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+  #jobPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 22px; margin-bottom: 5px; text-align: center; }
+  #jobPanel .job-sub { font-size: 11.5px; color: var(--muted); text-align: center; margin-bottom: 18px; font-weight: 700; }
+  #jobList { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 16px 14px; }
+  .job-card { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 15px 14px 13px;
+              cursor: pointer; transform: rotate(-1.2deg); box-shadow: 4px 4px 0 rgba(43,43,43,.13); transition: transform .14s, box-shadow .14s; }
+  .job-card:nth-child(2n) { transform: rotate(1.1deg); }
+  .job-card:hover { transform: rotate(0) translateY(-6px); box-shadow: 5px 8px 0 rgba(43,43,43,.18); }
+  .jc-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 19px; font-weight: 700; }
+  .jc-tier { display: inline-block; font-size: 10px; font-weight: 800; background: var(--note-blue); border: 2px solid var(--ink);
+             border-radius: 4px; padding: 0 6px; margin-top: 4px; transform: rotate(-3deg); }
+  .jc-tier.adv { background: var(--gold); }
+  .jc-desc { font-size: 11px; color: #4a463c; font-weight: 700; margin-top: 8px; line-height: 1.5; }
+  .jc-mut { margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed rgba(43,43,43,.22); font-size: 11px; line-height: 1.5; }
+  .jc-mut b { font-weight: 800; color: var(--seal-red); }
+  .jc-mut span { color: #5f5a4e; font-weight: 600; }
+  .jc-deck { margin-top: 7px; font-size: 10px; color: var(--muted); font-weight: 700; line-height: 1.5; }
+
+  /* 攒经历 · 三选一 */
+  #draftMask { position: fixed; inset: 0; z-index: 36; background: rgba(43,43,43,.62); display: none;
+               align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  #draftPanel { position: relative; width: 100%; max-width: 720px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+                border-radius: 4px; padding: 24px 26px 20px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
+  #draftPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+                width: 88px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+  #draftPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 21px; text-align: center; margin-bottom: 4px; }
+  #draftPanel .draft-sub { font-size: 11.5px; color: var(--muted); text-align: center; margin-bottom: 16px; font-weight: 700; }
+  #draftList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .draft-card { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 13px 10px 10px;
+                cursor: pointer; transform: rotate(-1.4deg); box-shadow: 4px 4px 0 rgba(43,43,43,.13); transition: transform .14s, box-shadow .14s; }
+  .draft-card:nth-child(2) { transform: rotate(1.2deg); }
+  .draft-card:hover { transform: rotate(0) translateY(-6px); box-shadow: 5px 9px 0 rgba(43,43,43,.2); }
+  .dc-rar { position: absolute; top: -9px; right: 8px; font-size: 9.5px; font-weight: 800; padding: 1px 6px;
+            border: 2px solid var(--ink); border-radius: 4px; transform: rotate(4deg); background: #E8E2D2; }
+  .draft-card.fine .dc-rar { background: #A8CCA0; }
+  .draft-card.rare .dc-rar { background: #8FB8DC; }
+  .draft-card.legend .dc-rar { background: var(--gold); }
+  .dc-cost { font-size: 11.5px; font-weight: 800; color: #7a5a1e; }
+
+  /* 换卡 · 弃牌层 */
+  #deckMask { position: fixed; inset: 0; z-index: 37; background: rgba(43,43,43,.66); display: none;
+              align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  #deckPanel { position: relative; width: 100%; max-width: 760px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+               border-radius: 4px; padding: 22px 24px 18px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
+  #deckPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(2deg);
+               width: 88px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+  #deckPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 21px; text-align: center; margin-bottom: 5px; }
+  #deckPanel .draft-sub { font-size: 11.5px; color: #5f5a4e; text-align: center; margin-bottom: 14px; font-weight: 700; line-height: 1.6; }
+  #deckPanel .draft-sub b { color: var(--seal-red); font-size: 13px; }
+  #deckList { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; max-height: 46vh; overflow-y: auto; padding: 4px 2px; }
+  .deck-chip { position: relative; display: flex; align-items: center; gap: 6px; background: #FFFDF3; border: 2.5px solid var(--ink);
+               border-radius: 3px; padding: 7px 11px 7px 8px; cursor: pointer; box-shadow: 2px 2px 0 rgba(43,43,43,.14);
+               transition: transform .12s, box-shadow .12s; }
+  .deck-chip:nth-child(2n) { transform: rotate(1deg); }
+  .deck-chip:hover { transform: rotate(0) translateY(-4px); box-shadow: 3px 6px 0 rgba(43,43,43,.2); background: #FFF3D6; }
+  .deck-chip.fine { border-color: #4a7a42; }
+  .deck-chip.rare { border-color: #3d6b99; }
+  .deck-chip.legend { border-color: #a8761a; background: #FFF6DF; }
+  .dch-cost { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--ink);
+              display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; }
+  .dch-name { font-size: 12.5px; font-weight: 800; }
+  .dch-type { font-size: 9.5px; font-weight: 800; color: #7a7364; }
+  .dch-extra { font-size: 10px; font-weight: 800; color: var(--seal-red); }
+  #deckCancel { display: block; margin: 0 auto; border: 2px solid var(--ink); background: #FFFDF3; border-radius: 6px;
+                padding: 8px 20px; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--ink); }
+  #deckCancel:hover { background: #F0E8D0; }
+  .dc-type { display: inline-block; font-size: 9.5px; font-weight: 800; background: #F0E8D0; border: 1.5px solid rgba(43,43,43,.5);
+             border-radius: 3px; padding: 0 5px; margin-left: 5px; }
+  .dc-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; margin-top: 6px; }
+  .dc-desc { font-size: 10.5px; color: #4a463c; font-weight: 600; line-height: 1.45; margin-top: 5px; min-height: 44px; }
+  .dc-kw { font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 5px; }
+  #draftSkip { display: block; margin: 18px auto 0; font-size: 12.5px; font-weight: 700; padding: 7px 18px; cursor: pointer;
+               background: #F0E8D0; border: 2px solid var(--ink); border-radius: 4px; font-family: inherit; }
+  #draftSkip:hover { background: var(--gold); }
+
+  /* 提示条 */
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px); background: var(--ink); color: #fff;
+           border-radius: 8px; padding: 9px 18px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+           transition: opacity .18s, transform .18s; z-index: 40; box-shadow: 3px 3px 0 rgba(43,43,43,.25); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.warn { background: var(--seal-red); }
+  #screenOverlay #content::before { content: ''; position: absolute; top: -13px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+      width: 92px; height: 22px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
 </style>
 </head>
 <body>
 <div id="app">
-  <h1>秋招肉鸽 · 面试卡牌战斗</h1>
-
-  <div id="hud">
-    <div class="stat">
-      <div class="label">心态值</div>
-      <div class="value" id="mindVal">20/20</div>
-      <div class="sub" id="shieldVal">护盾 0</div>
-    </div>
-    <div class="stat">
-      <div class="label">精力</div>
-      <div class="value" id="energyVal">3</div>
-      <div class="sub">回合内出牌消耗</div>
-    </div>
-    <div class="stat">
-      <div class="label">面试官疑虑</div>
-      <div class="value" id="doubtVal">12</div>
-      <div class="sub">削到 0 录用</div>
+  <div class="topbar">
+    <div class="titlebar">
+      <h1>求职手账</h1>
+      <span class="seal">秋招</span>
+      <span class="day-title" id="dayTitle">秋招第 1 天</span>
+      <span class="energy-label">精力</span>
+      <span class="energy-dots" id="energyDots"></span>
+      <span class="mood" id="moodVal">容错 3 次 · 心态尚稳</span>
+      <span class="stat-line" id="statLine">专业力0 · 抗压0 · 表达0</span>
     </div>
   </div>
 
-  <div id="enemy">
-    <div class="name">面试官 <span class="tier" id="tierTxt">（中小厂 · 难度 12）</span></div>
-    <div class="bar-wrap"><div class="bar" id="doubtBar" style="width:100%"></div></div>
+  <!-- 书桌主界面 -->
+  <div id="desk">
+    <div class="desk-surface">
+      <div class="hud">
+        <button id="btnHelp" class="hud-home">玩法</button>
+        <div class="hud-right">
+          <div class="hud-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><circle cx="9.2" cy="10.4" r="1.15" fill="#2B2B2B" stroke="none"/><circle cx="14.8" cy="10.4" r="1.15" fill="#2B2B2B" stroke="none"/><path d="M8.6 14.6c1 1.4 2.2 2 3.4 2s2.4-.6 3.4-2"/></svg></div>
+          <span class="hud-score" id="hudScore">0</span>
+          <span id="modBadge" class="mod-badge" title="">📅 平稳年</span>
+          <button id="btnSfx" class="hud-sfx" title="音效开关">🔊</button>
+          <button id="btnRestart" class="hud-gear" title="重开一季">⚙</button>
+        </div>
+      </div>
+
+      <!-- 台历 · 第几天 -->
+      <div class="desk-obj static" style="left:11%;top:13%;height:27%;">
+        <img src="assets/desk/calendar.png" alt="台历">
+        <div class="obj-name" id="deskDay">第 1 天</div>
+      </div>
+
+      <!-- 简历纸堆 · 卡组张数 -->
+      <div class="desk-obj static" style="left:9%;top:46%;height:27%;">
+        <img src="assets/desk/papers.png" alt="简历卡组">
+        <div class="obj-name" id="deskDeck">卡组 7 张</div>
+      </div>
+
+      <!-- 便利贴 · 今日待办 -->
+      <div class="desk-obj" data-screen="today" style="left:21%;top:47%;height:19%;">
+        <img src="assets/desk/sticky.png" alt="便利贴">
+        <div class="obj-name">今日待办</div>
+      </div>
+
+      <!-- 笔电 · 招聘市场 -->
+      <div class="desk-obj" data-screen="market" style="left:30%;top:12%;height:60%;">
+        <img src="assets/desk/laptop.png" alt="电脑">
+        <div class="screen-live stretch" style="left:14%;top:18%;width:62%;height:36%;">
+          <div class="sl-head">招 聘 中 <b id="marketBadge">0</b> 家</div>
+          <div class="sl-list" id="slMarket"></div>
+        </div>
+        <div class="obj-name">投简历</div>
+      </div>
+
+      <!-- 绿植 · 装饰 -->
+      <div class="desk-obj static" style="left:34%;top:76%;height:21%;">
+        <img src="assets/desk/plant.png" alt="绿植">
+      </div>
+
+      <!-- 手机 · 面试通知 -->
+      <div class="desk-obj" data-screen="interview" style="left:68%;top:20%;height:34%;">
+        <img src="assets/desk/phone.png" alt="手机">
+        <div class="obj-name">面试 <span class="big-badge" id="interviewBadge">0</span> 场</div>
+      </div>
+
+      <!-- 咖啡 · 装饰 -->
+      <div class="desk-obj static" style="left:8%;top:76%;height:21%;">
+        <img src="assets/desk/coffee.png" alt="咖啡">
+      </div>
+
+      <!-- 笑脸球 · 装饰 -->
+      <div class="desk-obj static" style="left:88%;top:68%;height:14%;">
+        <img src="assets/desk/ball.png" alt="笑脸">
+      </div>
+      <!-- Ad 小立牌 · 等美术出图，图不在就不占位 -->
+      <div class="desk-obj static" style="left:88%;top:34%;height:13%;" id="adSlot">
+        <img src="assets/desk/adsign.png" alt="广告牌" onerror="this.parentNode.style.display='none'">
+      </div>
+
+      <!-- 台灯 · 装饰 -->
+      <div class="desk-obj static" style="left:1.5%;top:12%;height:15%;">
+        <img src="assets/desk/lamp.png" alt="台灯">
+      </div>
+
+      <!-- 笔筒 · 装饰 -->
+      <div class="desk-obj static" style="left:56%;top:46%;height:13%;">
+        <img src="assets/desk/penholder.png" alt="笔筒">
+      </div>
+    </div>
   </div>
 
-  <div id="log"><span class="item">你走进了面试间，开始投递这家中厂……</span></div>
+  <!-- 屏幕覆盖层（点物件打开） -->
+  <div id="screenOverlay">
+    <div id="screenHead"><button id="screenClose">← 返回书桌</button><span id="screenTitle"></span></div>
+    <div id="content">
+    <!-- 今日页 -->
+    <div class="page active" id="page-today">
+      <div id="pendingWrap" style="display:none"> 待分配数值点：<span id="pendingVal">0</span> 点（点维度升级）</div>
+      <div class="sec">
+        <h3>今日待办</h3>
+        <div id="todoList"></div>
+        <div id="focusTag"></div>
+      </div>
+      <button id="btnEndDay">结束今天 · 翻到明天</button>
+      <div class="sec">
+        <h3>手账</h3>
+        <div id="log"></div>
+      </div>
+    </div>
 
-  <div id="handTitle">你的手牌（点击出牌，展示牌可触发 combo）</div>
-  <div id="hand"></div>
+    <!-- 市场页 -->
+    <div class="page" id="page-market">
+      <div class="sec">
+        <h3>招聘市场 <span class="hint" id="marketHint">点公司投递 · 1 精力</span></h3>
+        <div id="market"></div>
+      </div>
+    </div>
 
-  <div id="actions">
-    <button id="endTurn">结束回合</button>
-    <button id="helpBtn">玩法</button>
-    <button id="restart">重新开局</button>
+    <!-- 面试页 -->
+    <div class="page" id="page-interview">
+      <div class="sec">
+        <h3>已投公司 <span class="hint">黄=我削疑虑　红=它招人　越靠右越快</span></h3>
+        <div id="applied"></div>
+      </div>
+      <div class="sec">
+        <h3>我的 offer</h3>
+        <div id="offerBox"></div>
+      </div>
+    </div>
   </div>
-  <div class="type-legend">红=展示（削疑虑）· 蓝=心态（护盾/回心态）· 绿=技能（抽牌/加精力）· 紫=状态（持续增益）</div>
+
+    </div>
+  </div>
 </div>
 
-<!-- 胜负弹窗 -->
+<!-- 战斗视图 -->
+<div id="battleMask">
+  <div id="battlePanel">
+    <div class="b-top">
+      <button class="b-quit" id="bEndInterview">← 结束面试</button>
+      <span class="b-name" id="bName">城西电商</span>
+      <span class="b-mech" id="bMech">和善面试官</span>
+      <span class="b-limit" id="bLimit"></span>
+      <span class="b-turn">第 <span id="bTurn">1</span><span id="bTurnMaxWrap" style="display:none"> / <span id="bTurnMax">12</span></span> 回合</span>
+    </div>
+
+    <div class="b-stage">
+      <img class="b-foe" id="bAvatar" src="assets/foe/folder.png" alt="面试官">
+      <div class="b-barrow">
+        <div class="barwrap"><div class="bar doubt" id="bDoubtBar"></div></div>
+        <div class="b-barmeta">
+          <span class="b-doubt-text" id="bDoubtText">疑虑 10（削到 0 录用）</span>
+          <span class="b-action" id="bAction"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="b-forecast" id="bForecast"></div>
+    <div class="b-tools" id="bTools"></div>
+
+    <div class="b-stats">
+      <span class="b-chip"><i class="ico"><img src="assets/icon/mind.png" alt="心态"></i>心态 <b id="bMind">20</b></span>
+      <span class="b-chip"><i class="ico"><img src="assets/icon/shield.png" alt="护盾"></i>护盾 <b id="bShield">0</b></span>
+      <span class="b-chip"><i class="ico"><img src="assets/icon/energy.png" alt="精力"></i>精力 <b id="bEnergy">3</b></span>
+      <span class="b-chip disc" id="bDisc">展示减费 2/2</span>
+    </div>
+    <div class="b-mod" id="bMod"></div>
+    <div id="bHand"></div>
+    <div id="bPile">抽牌堆 7 · 弃牌堆 0</div>
+    <div id="bBtns">
+      <button id="bEndTurn">结束回合</button>
+    </div>
+    <div id="guessMask"><div id="guessPanel">
+      <div class="g-title">猜题</div>
+      <div class="g-sub" id="guessSub">猜中免疫该题心态伤害；猜错无惩罚</div>
+      <div class="g-btns" id="guessBtns"></div>
+    </div></div>
+
+    <div id="peekMask"><div id="peekPanel">
+      <div class="g-title">预读：弃掉其中一张</div>
+      <div class="g-btns" id="peekBtns"></div>
+    </div></div>
+
+    <div id="vfxLayer">
+      <div id="vfxSeal" class="vfx-img vfx-seal"><img src="assets/vfx_seal_hire.png" alt=""><span class="seal-txt">录用</span></div>
+      <img id="vfxCombo" class="vfx-img vfx-combo" src="assets/vfx_combo_note.png" alt="">
+      <img id="vfxHit" class="vfx-img vfx-hit" src="assets/vfx_hit_burst.png" alt="">
+      <img id="vfxBubble" class="vfx-img vfx-bubble" src="assets/vfx_question.png" alt="">
+      <div id="dmgFloats"></div>
+    </div>
+  </div>
+</div>
+
+<div id="jobMask">
+  <div id="jobPanel">
+    <h2>你想以哪个岗位参加秋招？</h2>
+    <p class="job-sub">岗位决定初始卡组与质变被动，开局后不可更换</p>
+    <div id="jobList"></div>
+  </div>
+</div>
+
 <div id="mask">
   <div id="panel">
-    <h2 id="resultTitle">上岸成功</h2>
+    <div class="result-art empty" id="resultArtBox"><img id="resultArt" alt="" onload="document.getElementById('resultArtBox').classList.remove('empty')"></div>
+    <h2 id="resultTitle"></h2>
     <p id="resultDesc"></p>
-    <button id="again">再来一局</button>
+    <button id="again">再来一季</button>
   </div>
 </div>
 
-<!-- 新手引导 -->
+<div id="draftMask">
+  <div id="draftPanel">
+    <h2>攒经历 · 三选一</h2>
+    <p class="draft-sub" id="draftSub">选一张加入卡组</p>
+    <div id="draftList"></div>
+    <button id="draftSkip">都不要，退回 1 精力</button>
+  </div>
+</div>
+
+<div id="deckMask">
+  <div id="deckPanel">
+    <h2>卡组满了 · 弃一张</h2>
+    <p class="draft-sub" id="deckSub"></p>
+    <div id="deckList"></div>
+    <button id="deckCancel">算了，放弃换卡</button>
+  </div>
+</div>
+
 <div id="guideMask">
   <div id="guidePanel">
     <div id="guideStep">1 / 4</div>
@@ -188,249 +774,2000 @@
 </div>
 
 <script>
-// ============ 配置（与 assets/scripts/config/CardConfig.ts 一致） ============
-const CARD_CONFIGS = {
-  project:   { name:'项目经历', type:'show',   cost:1, effects:[{t:'reduceDoubt',v:3}],                        desc:'疑虑 -3；同回合打过实习时额外 -1' },
-  intern:    { name:'实习经历', type:'show',   cost:1, effects:[{t:'reduceDoubt',v:2}],                        desc:'疑虑 -2；联动：使项目 +1' },
-  coreSkill: { name:'核心技能', type:'show',   cost:2, effects:[{t:'reduceDoubt',v:5}],                        desc:'疑虑 -5' },
-  award:     { name:'竞赛获奖', type:'show',   cost:2, effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}],     desc:'疑虑 -4，抽 1 张' },
-  calm:      { name:'自我调节', type:'mind',   cost:1, effects:[{t:'gainShield',v:3}],                         desc:'获得 3 护盾' },
-  breathe:   { name:'深呼吸',   type:'mind',   cost:0, effects:[{t:'gainShield',v:1},{t:'drawCard',v:1}],      desc:'护盾 +1，抽 1 张' },
-  honest:    { name:'坦诚回应', type:'mind',   cost:1, effects:[{t:'healMind',v:3}],                           desc:'回 3 心态' },
-  askBack:   { name:'反问',     type:'skill',  cost:1, effects:[{t:'drawCard',v:2}],                           desc:'抽 2 张' },
-  referral:  { name:'内推',     type:'skill',  cost:1, effects:[{t:'reduceCost',v:1},{t:'gainEnergy',v:1}],    desc:'本回合展示牌费用 -1；下回合精力 +1' },
-  confidence:{ name:'自信气场', type:'status', cost:1, effects:[{t:'buffShow',v:1}],                           desc:'本场所有展示牌疑虑削减 +1' },
-};
-const STARTER_DECK = ['project','project','intern','calm','calm','breathe','askBack'];
-const BASE_MIND = 20, BASE_ENERGY = 3, HAND_SIZE = 5, ENEMY_DOUBT = 12;
-const TYPE_TAG = { show:'展示', mind:'心态', skill:'技能', status:'状态' };
+// ============ 音效系统（Web Audio 现场合成，零外部文件）============
+// 老G P1-6：命中/护盾/录用/崩盘 + 飘字。所有声音现场合成，file:// 直接跑。
+// 接入均为旁路：不改 b.phase / b.doubt / s.* 任何数值，模拟器可照常 eval 调用。
+const Sfx = (() => {
+  let ctx = null, master, busBattle, busUI, busReward, noiseBuf;
+  let muted = false, currentBus = null;
+  try { muted = localStorage.getItem('qz_sfx_muted') === '1'; } catch(e){}
+  const last = {}, active = {};
+  const COOL = { 'event:/SFX/Battle/ShowHit':40, 'event:/SFX/Battle/Question':60 };
+  const MAXA = { 'event:/SFX/Reward/Hire':2, 'event:/SFX/Result/Rank':2,
+                 'event:/SFX/Battle/InterviewFail':2, 'event:/SFX/Battle/ShowHit':6,
+                 'event:/SFX/Battle/ShieldGain':4 };
+  const DEF_COOL = 120;
 
-// ============ 战斗状态（与 BattleState.ts 一致） ============
-let state;
-
-function newState() {
-  return {
-    mind: BASE_MIND, maxMind: BASE_MIND, shield: 0,
-    energy: BASE_ENERGY, maxEnergy: BASE_ENERGY,
-    doubt: ENEMY_DOUBT,
-    drawPile: [], hand: [], discardPile: [],
-    playedInternThisTurn: false, showCostReduction: 0,
-    pendingEnergyBonus: 0, buffShowValue: 0,
-    turn: 0, phase: 'player', lastEnemyAction: '',
+  function unlock(){
+    if(ctx){ if(ctx.state === 'suspended') ctx.resume().catch(()=>{}); return; }
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.70; master.connect(ctx.destination);
+      busBattle = ctx.createGain(); busBattle.gain.value = 0.55; busBattle.connect(master);
+      busUI     = ctx.createGain(); busUI.gain.value     = 0.35; busUI.connect(master);
+      busReward = ctx.createGain(); busReward.gain.value = 0.65; busReward.connect(master);
+      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate), ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+    }catch(e){ ctx = null; }
+  }
+  function db(v){ return Math.pow(10, v/20); }
+  function jit(){ return 1 + (Math.random()*0.06 - 0.03); }
+  function busOf(id){
+    if(id.indexOf('/Reward/')>=0 || id.indexOf('/Result/')>=0) return busReward;
+    if(id.indexOf('/UI/')>=0 || id.indexOf('/Meta/')>=0) return busUI;
+    return busBattle;
+  }
+  function out(node, pan, bus){
+    if(pan != null && ctx.createStereoPanner){
+      const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(bus||currentBus||busBattle);
+    } else node.connect(bus||currentBus||busBattle);
+  }
+  function tone(f0, f1, dur, wave, gainDb, pan, delay, bus){
+    if(!ctx) return;
+    const t0 = ctx.currentTime + (delay||0)/1000;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = wave || 'sine';
+    osc.frequency.setValueAtTime(Math.max(1, f0*jit()), t0);
+    if(f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(1, f1*jit()), t0 + dur/1000);
+    const atk = Math.min(0.008, dur/1000/3);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, db(gainDb)), t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur/1000);
+    osc.connect(g); out(g, pan, bus);
+    osc.start(t0); osc.stop(t0 + dur/1000 + 0.02);
+  }
+  function noise(dur, centerHz, q, gainDb, pan, delay, bus){
+    if(!ctx || !noiseBuf) return;
+    const t0 = ctx.currentTime + (delay||0)/1000;
+    const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    bp.type = 'bandpass'; bp.frequency.value = centerHz*jit(); bp.Q.value = q||1;
+    const atk = Math.min(0.006, dur/1000/3);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, db(gainDb)), t0+atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur/1000);
+    src.connect(bp); bp.connect(g); out(g, pan, bus);
+    src.start(t0, Math.random()*0.8); src.stop(t0 + dur/1000 + 0.02);
+  }
+  function duck(){
+    if(!ctx || !busBattle) return;
+    const t = ctx.currentTime;
+    busBattle.gain.cancelScheduledValues(t);
+    busBattle.gain.setValueAtTime(busBattle.gain.value, t);
+    busBattle.gain.linearRampToValueAtTime(0.3, t+0.08);
+    busBattle.gain.setValueAtTime(0.3, t+0.38);
+    busBattle.gain.linearRampToValueAtTime(0.55, t+0.68);
+  }
+  const events = {
+    'event:/SFX/Battle/ShowHit': function(p){
+      const d = p.damage||1, pan = p.pan!=null?p.pan:0.25;
+      noise(55, 1400, 1.0, -12, pan, 0);
+      tone(240, 160, 70, 'sine', -14, pan, 0);
+      if(d>=4){ noise(40, 2300, 1.4, -13, pan, 25); tone(210, 110, 90, 'sine', -12, pan, 25); }
+      if(d>=7){ noise(25, 3200, 2.0, -12, pan, 50); tone(180, 80, 120, 'sine', -10, pan, 50); }
+    },
+    'event:/SFX/Battle/ShieldGain': function(p){
+      const a = p.amount||1;
+      tone(320+a*12, 440+a*12, 220, 'triangle', -15, -0.15, 0);
+      noise(90, 800, 0.8, -20, -0.15, 0);
+    },
+    'event:/SFX/Reward/Hire': function(){
+      duck();
+      tone(120, 70, 140, 'sine', -8, 0, 0);
+      noise(60, 900, 1.0, -10, 0, 0);
+      [523,659,784].forEach((f,i)=> tone(f, f, 90, 'sine', -12, 0, i*70));
+      noise(400, 2200, 0.6, -20, 0, 120);
+    },
+    'event:/SFX/Battle/InterviewFail': function(p){
+      const sev = p.severity!=null?p.severity:0.6;
+      if(sev<=0.01) tone(330,330,120,'sine',-16,0,0);
+      else if(sev<0.8){ tone(330,247,220,'sine',-12,0,0); noise(80,500,1,-16,0,0); }
+      else [392,294,196].forEach((f,i)=> tone(f,f,150,'sine',-10,0,i*60));
+    },
+    'event:/SFX/Battle/PassiveCut': function(p){
+      noise(90, 1500, 1.2, -18, 0.25, 0);
+      tone(200, 150, 70, 'sine', -18, 0.25, 0);
+    },
+    'event:/SFX/Battle/Question': function(p){
+      const n = p.type==='comboProbe'?3:(p.type==='probe'?2:1);
+      for(let i=0;i<n;i++) tone(700,700,45,'square',-18,0.25,i*70);
+      if(n>1) tone(180,150,100,'sine',-18,0.25,0);
+    },
+    'event:/SFX/Battle/MindHit': function(p){
+      if(p.absorbed) noise(70, 1200, 1.2, -16, -0.15, 0);
+      else tone(260, 120, 180, 'sawtooth', -12, -0.15, 0);
+    },
+    'event:/SFX/Result/Rank': function(p){
+      duck();
+      const map = {S:4,A:3,B:2,C:1,D:0}, n = map[p.rank]!=null?map[p.rank]:2;
+      if(n===0){ events['event:/SFX/Battle/InterviewFail']({severity:1}); return; }
+      [523,659,784,1046].slice(0,n).forEach((f,i)=> tone(f,f,140,'sine',-10,0,i*90));
+    },
+    'event:/SFX/Meta/Upgrade': function(){ tone(440,660,180,'triangle',-14,0,0); },
+    'event:/SFX/Meta/DraftReveal': function(p){
+      noise(120,1600,0.9,-18,0,0);
+      if(p.rarity==='rare'||p.rarity==='legend') tone(784,784,140,'sine',-16,0,60);
+    },
+    'event:/SFX/UI/Click': function(){ tone(900,900,25,'square',-20,0,0); },
+    'event:/SFX/UI/PageFlip': function(){ noise(110,1200,1.1,-18,0,0); },
+    'event:/SFX/Battle/GuessHit': function(){ tone(880,880,80,'sine',-14,0.25,0); }
   };
+  function play(id, params){
+    if(!ctx || muted || ctx.state === 'suspended') return;   // 未解锁/静音：直接返回，不排队
+    params = params || {};
+    const now = performance.now(), cool = COOL[id]!=null?COOL[id]:DEF_COOL;
+    if(last[id] && now - last[id] < cool) return;
+    const mx = MAXA[id]||8;
+    if(active[id] && active[id] >= mx) return;
+    last[id] = now; active[id] = (active[id]||0)+1;
+    setTimeout(()=>{ active[id] = Math.max(0,(active[id]||1)-1); }, 800);
+    currentBus = busOf(id);
+    try{ const fn = events[id]; if(fn) fn(params); }catch(e){}
+    finally{ currentBus = null; }
+  }
+  function setMuted(v){
+    muted = !!v;
+    try{ localStorage.setItem('qz_sfx_muted', muted?'1':'0'); }catch(e){}
+    if(master && ctx) master.gain.setTargetAtTime(muted?0:0.70, ctx.currentTime, 0.02);
+  }
+  return { unlock, play, setMuted, isMuted:()=>muted, tone, noise };
+})();
+
+// ============ 配置（与 TS 逻辑层 V3 对齐） ============
+const COMPANY_CONFIGS = {
+  /* ===== 第 1 天解锁：中小厂（铺量期） ===== */
+  chengxi:  { name:'城西电商',       tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  pixel:    { name:'像素游戏工作室', tier:'small', doubt:22, hireSpeed:3, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  smartedu: { name:'智慧教育科技',   tier:'small', doubt:22, hireSpeed:5, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  laoxiang: { name:'老巷文创工作室', tier:'small', doubt:22, hireSpeed:3, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  sanshi:   { name:'三线数据服务',   tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  chengnan: { name:'城南教培机构',   tier:'small', doubt:22, hireSpeed:5, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  xiaoman:  { name:'小满记账',       tier:'small', doubt:22, hireSpeed:3, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  youpin:   { name:'优品电商代运营', tier:'small', doubt:22, hireSpeed:5, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  lantu:    { name:'蓝图物联网',     tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  qingning: { name:'青柠传媒',       tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  beicheng: { name:'北城软件外包',   tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  qingshan: { name:'青山信息',       tier:'small', doubt:22, hireSpeed:3, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:1 },
+  jiaojiao: { name:'街角图文店',     tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:2 },
+  banmu:    { name:'半亩方塘文创',   tier:'small', doubt:22, hireSpeed:4, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:2 },
+  yunque:   { name:'云雀音乐',       tier:'small', doubt:22, hireSpeed:3, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:3 },
+  shibei:   { name:'拾贝数据服务',   tier:'small', doubt:22, hireSpeed:5, offerScore:1, interviewer:'archive',  deadline:4, unlockDay:3 },
+  /* ===== 第 5 天解锁：中厂（成长期） ===== */
+  yunbian:  { name:'云边创业公司',   tier:'mid',   doubt:34, hireSpeed:5, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  shandian: { name:'闪电短视频',     tier:'mid',   doubt:34, hireSpeed:6, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  longtu:   { name:'龙图车企软件部', tier:'mid',   doubt:34, hireSpeed:4, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  lanhai:   { name:'澜海金融科技',   tier:'mid',   doubt:34, hireSpeed:5, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  xinglan:  { name:'星澜出行',       tier:'mid',   doubt:34, hireSpeed:6, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  weiguang: { name:'微光医疗软件',   tier:'mid',   doubt:34, hireSpeed:4, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  haifeng:  { name:'海风在线教育',   tier:'mid',   doubt:34, hireSpeed:5, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  yuntu:    { name:'云图数据',       tier:'mid',   doubt:34, hireSpeed:6, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:5 },
+  changqiao:{ name:'长桥教育科技',   tier:'mid',   doubt:34, hireSpeed:5, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:6 },
+  beiwei:   { name:'北纬三十度旅行', tier:'mid',   doubt:34, hireSpeed:5, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:7 },
+  mingzhou: { name:'明州智能硬件',   tier:'mid',   doubt:34, hireSpeed:6, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:7 },
+  qianfan:  { name:'千帆供应链',     tier:'mid',   doubt:34, hireSpeed:4, offerScore:2, interviewer:'printer',  deadline:3, unlockDay:8 },
+  /* ===== 第 12 天解锁：大厂（冲刺期） ===== */
+  yixian:   { name:'一线互联网',     tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','whiteboard','table'] },
+  xingchen: { name:'星辰硬件',       tier:'big',   doubt:50, hireSpeed:5, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','punch','water'] },
+  lingxi:   { name:'灵犀AI独角兽',   tier:'big',   doubt:50, hireSpeed:7, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','phone','table'] },
+  cangqiong:{ name:'苍穹云计算',     tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','whiteboard','table'] },
+  wanxiang: { name:'万象生活服务',   tier:'big',   doubt:50, hireSpeed:5, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','phone'] },
+  juxing:   { name:'巨星娱乐科技',   tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','phone','table'] },
+  bailu:    { name:'白鹭金融',       tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','whiteboard','table'] },
+  jiguang:  { name:'极光新能源',     tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','punch','water'] },
+  dacheng:  { name:'大成医疗科技',   tier:'big',   doubt:50, hireSpeed:5, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','phone','table'] },
+  canglan:  { name:'沧澜游戏',       tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','phone'] },
+  /* ===== 第 13 天解锁：限时面试（季中特殊事件，时钟关卡） ===== */
+  limitedFair: { name:'限时招聘会', tier:'big', doubt:40, hireSpeed:7, offerScore:4, interviewer:'clock', deadline:2,
+                 unlockDay:13, limited:true, startHire:7 },
+  /* ===== 第 19 天解锁：顶流（决战期） ===== */
+  toubu:    { name:'头部平台公司',   tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope','contract','exam','redpen','hourglass'] },
+  xinghe:   { name:'星河智能',       tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope','contract','exam','redpen','hourglass'] },
+  hengyuan: { name:'恒远集团总部',   tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','phone'] },
+  tianji:   { name:'天际出行集团',   tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope','contract','exam','redpen','hourglass'] },
+  yunding:  { name:'云顶资本',       tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope'] },
+};
+// 限时面试是独立事件，不参与随机排池
+const COMPANY_DECK = Object.keys(COMPANY_CONFIGS).filter(id => !COMPANY_CONFIGS[id].limited);
+const HIRE_THRESHOLD = 15, MARKET_SIZE = 3;
+
+// ===== 赛季形势（老G v7「每局太像」的对策）=====
+// 现在 44% 的季操作序列完全相同、公司集合重合 56%，根因是「每天固定面试4+刷题2」。
+// 每季开局随机一个形势，直接改整季节奏，让每局的手感不一样。
+const SEASON_MODS = [
+  { id:'normal', w:36, name:'平稳年', icon:'📅', desc:'没有额外变数' },
+  { id:'boom',   w:16, name:'扩招年', icon:'📈', desc:'市场多一个位置，公司招得更慢' },
+  { id:'winter', w:16, name:'寒冬年', icon:'❄️', desc:'公司招得更快，抢不到就没了' },
+  { id:'grind',  w:16, name:'内卷年', icon:'🔥', desc:'所有公司疑虑 +15%' },
+  // 试过「直招年（面试 3 精力，一天两场）」：实测均分飙到 92-109、池子被打空
+  // （30 天能打 60 场 > 池子 44 家）。面试成本是这套经济最敏感的旋钮，不能当修饰符。
+  { id:'shrink', w:16, name:'缩招年', icon:'📉', desc:'市场只有 2 个位置，必须更挑剔' },
+];
+function rollSeasonMod(){
+  const total = SEASON_MODS.reduce((a,m)=>a+m.w,0);
+  let r = Math.random()*total;
+  for(const m of SEASON_MODS){ r -= m.w; if(r <= 0) return m; }
+  return SEASON_MODS[0];
+}
+function marketSize(){
+  if(!s || !s.mod) return MARKET_SIZE;
+  if(s.mod.id === 'boom') return MARKET_SIZE + 1;
+  if(s.mod.id === 'shrink') return Math.max(2, MARKET_SIZE - 1);
+  return MARKET_SIZE;
+}
+function hireSpeedOf(id){
+  const base = COMPANY_CONFIGS[id].hireSpeed;
+  if(!s || !s.mod) return base;
+  if(s.mod.id === 'boom') return Math.max(1, base - 1);
+  if(s.mod.id === 'winter') return base + 2;
+  if(s.mod.id === 'shrink') return Math.max(1, base - 1);   // 缩招年：位少但招得慢，不至于全丢
+  return base;
+}
+function interviewCost(){ return INTERVIEW_COST; }
+function energyLimit(){ return energyCap(); }
+// 评级可达系数：30 天约能拿到全部 offer 的 45%（扩池后自动适配，实测需校准）
+const RANK_REACH = 0.75;  // maxScore = 池子总分 × 可达率（扩池 44 家后实测玩家能拿 71-73 / 池子 99）
+const MAX_DAY = 30, MAX_ENERGY = 7, MAX_CONFIDENCE = 3, MAX_STAT = 3, DECK_SOFT_CAP = 10, EXP_UPGRADE = 8;
+const APPLY_COST = 1, INTERVIEW_COST = 4, PREPARE_COST = 2;
+// 战斗给多少经验：它是当前“三维自动拉满”的来源，调这个是日程层的总闸
+let EXP_WIN = 2, EXP_LOSS = 0;   // 输不给经验：避免“打输了也能变强”
+const BATTLE_ENERGY = 3, BATTLE_MIND = 12, HAND_SIZE = 5;
+// 老G 评审 P0-3：难度差异要体现在"每回合威胁"，不只是回合数
+const TIER_DMG_MUL = { small:1, mid:1.5, big:2, top:2.5 };
+// 难度成长 ①：敌方疑虑随天数涨。按档位分层——小厂几乎不涨（教学期），顶流涨最快（决战期）
+let DOUBT_GROWTH = { small:0.01, mid:0.015, big:0.025, top:0.05 };
+// 难度成长 ②：敌方伤害随回合涨（每 N 回合 +1，压制「攒牌一回合秒杀」）
+let DAMAGE_RAMP_EVERY = 2;
+// 面试回合上限：12 回合内没把疑虑削到 0，按「招满」结算
+const TURN_LIMIT = 12;
+// 专业力 Lv3：每回合前 N 张展示牌各 −1 费
+const SHOW_DISCOUNT_MAX = 2;
+// 设计岗「厚积薄发」：每回合结束，按当前护盾的一定比例转成疑虑削减（不消耗护盾，否则防御会崩）
+// 抗压 Lv1-2 走 60% 转化率，Lv3 全额；30% 是为了让「堆盾」真的能追上技术岗的「每张展示 +3」
+let SHIELD_TO_DOUBT = 0.3;
+const STRIKE_BONUS = 3;
+const TIER_NAME = { small:'中小厂', mid:'中厂', big:'大厂', top:'顶流' };
+const TIER_FOE = { small:'assets/foe/folder.png', mid:'assets/foe/printer.png', big:'assets/foe/monitor.png', top:'assets/foe/camera.png' };
+const SIG_NAME = {
+  processFlow:'按流程走', batchPrint:'批量打印', overprint:'叠印',
+  pressureInterview:'压力面试', blueScreen:'蓝屏',
+  fullMonitor:'全程监控', redLight:'红灯警告', twoPhase:'两阶段',
+  countdown:'倒计时', urge:'催场',
+  screenReview:'全场审视', wipeRewrite:'擦掉重写', shred:'绞碎',
+  badSignal:'信号差', finalStamp:'一锤定音', wobble:'坐不稳',
+  markBook:'扣分本', sandLeak:'漏沙', multiPanel:'多面试官', sealed:'密封',
+  penalty:'违约金', punch:'整点打卡', chitchat:'闲聊套话', closedBook:'闭卷'
+};
+const INTERVIEWER_CONFIGS = {
+  archive:  { name:'档案袋', tier:'small',   signature:[{id:'processFlow'}] },
+  printer:  { name:'打印机', tier:'mid',     signature:[{id:'batchPrint'},{id:'overprint'}] },
+  computer: { name:'电脑',   tier:'big',     signature:[{id:'pressureInterview'},{id:'blueScreen'}] },
+  camera:   { name:'摄像头', tier:'top',     signature:[{id:'fullMonitor'},{id:'redLight'},{id:'twoPhase'}] },
+  clock:    { name:'时钟',   tier:'special', signature:[{id:'urge'}] },          // 限时关卡（P3 未接）
+  // 大厂/顶流 20% 随机变体（策划 C4：先接 6 个）
+  projector: { name:'投影仪', tier:'special', signature:[{id:'screenReview'}] },
+  whiteboard:{ name:'白板',   tier:'special', signature:[{id:'wipeRewrite'}] },
+  shredder:  { name:'碎纸机', tier:'special', signature:[{id:'shred'}] },
+  phone:     { name:'电话',   tier:'special', signature:[{id:'badSignal'}] },
+  seal:      { name:'公章',   tier:'special', signature:[{id:'finalStamp'}] },
+  chair:     { name:'办公椅', tier:'special', signature:[{id:'wobble'}] },
+  // 其余 8 个：立绘已到货，招牌技玩法排在 P3，暂不加入随机池
+  redpen:    { name:'红笔',   tier:'special', signature:[{id:'markBook'}] },
+  hourglass: { name:'沙漏',   tier:'special', signature:[{id:'sandLeak'}] },
+  table:     { name:'会议桌', tier:'special', signature:[{id:'multiPanel'}] },
+  envelope:  { name:'信封',   tier:'special', signature:[{id:'sealed'}] },
+  contract:  { name:'合同',   tier:'special', signature:[{id:'penalty'}] },
+  punch:     { name:'打卡机', tier:'special', signature:[{id:'punch'}] },
+  water:     { name:'饮水机', tier:'special', signature:[{id:'chitchat'}] },
+  exam:      { name:'试卷',   tier:'special', signature:[{id:'closedBook'}] },
+};
+// 面试官 → 立绘（特殊变体已由美术补独立立绘）
+const FOE_IMG = {
+  archive:'assets/foe/folder.png',  printer:'assets/foe/printer.png',
+  computer:'assets/foe/monitor.png', camera:'assets/foe/camera.png',
+  clock:'assets/foe/clock.png',
+  projector:'assets/foe/projector.png', whiteboard:'assets/foe/whiteboard.png',
+  shredder:'assets/foe/shredder.png',   phone:'assets/foe/phone.png',
+  seal:'assets/foe/seal.png',           chair:'assets/foe/chair.png',
+  // 以下 8 件立绘已到货，玩法（招牌技）待 P3 接入，先备好映射
+  exam:'assets/foe/exam.png',           redpen:'assets/foe/redpen.png',
+  hourglass:'assets/foe/hourglass.png', envelope:'assets/foe/envelope.png',
+  contract:'assets/foe/contract.png',   punch:'assets/foe/punch.png',
+  water:'assets/foe/water.png',         table:'assets/foe/table.png'
+};
+// 兜底：万一立绘缺失，回退到同档常规立绘（当前 11 个立绘均已到货，正常不会触发）
+const FOE_FALLBACK = {
+  projector:'assets/foe/monitor.png', whiteboard:'assets/foe/monitor.png',
+  shredder:'assets/foe/printer.png',  phone:'assets/foe/clock.png',
+  seal:'assets/foe/folder.png',       chair:'assets/foe/clock.png'
+};
+const JOB_CONFIGS = {
+  tech:    { name:'技术岗', tier:'standard', mainStat:'skillPower',   mutation:'hardcoreCombo', desc:'专业力正面高削减，展示牌当饭吃',
+             starterDeck:['project','intern','calm','breathe','bagu','bagu','algo','misc'] },
+  product: { name:'产品岗', tier:'standard', mainStat:'express',      mutation:'mindMap',       desc:'表达力过牌滚雪球，越抽越猛',
+             starterDeck:['project','intern','calm','breathe','reqdoc','competitor','persona','misc'] },
+  design:  { name:'设计岗', tier:'standard', mainStat:'stressResist', mutation:'buildUp',       desc:'抗压力堆盾拖后爆发，盾转伤害',
+             starterDeck:['project','intern','calm','breathe','portfolio','portfolio','inspire','misc'] },
+  ops:     { name:'运营岗', tier:'advanced', mainStat:null, startStat:'express', growth:'applyCount',   mutation:'netWide',     desc:'精力经济海投铺线，靠投递数成长',
+             starterDeck:['project','intern','calm','breathe','outreach','outreach','community','eventplan'] },
+  data:    { name:'数据岗', tier:'advanced', mainStat:null, growth:'interviewCount', mutation:'fullControl', desc:'控场猜题控骰，靠面试数成长',
+             starterDeck:['project','intern','calm','breathe','abtest','modeling','clean','misc'] },
+};
+const JOB_LIST = ['tech','product','design','ops','data'];
+// 进阶岗成长里程碑（岗位流派设计 §运营/数据）：不靠刷题，靠做本职动作成长
+const JOB_MILESTONE = {
+  ops:  { counter:'applyCount',     steps:[5, 10, 15], label:'投递' },
+  data: { counter:'interviewCount', steps:[3, 6, 10],  label:'面试' }
+};
+const MUTATION_INFO = {
+  hardcoreCombo: { name:'硬核连击', text:'Lv2：同回合第 2 张展示牌额外 −1；Lv3：第 2 张起每张额外 −1' },
+  mindMap:       { name:'思维导图', text:'每回合多抽 1 张（手牌 5→6）；本回合每打 1 张技能牌，后续展示牌额外 −1（最多 +3）' },
+  buildUp:       { name:'厚积薄发', text:'每回合结束，按当前护盾转成疑虑削减（不消耗护盾）。抗压 Lv1 起生效，Lv3 转化率 30%' },
+  netWide:       { name:'人脉广',   text:'投递数里程碑解锁（0/5/10/15）' },
+  fullControl:   { name:'全知控场', text:'面试数里程碑解锁（0/3/6/10）' },
+};
+
+const RARITY_NAME = { common:'普通', fine:'精良', rare:'稀有', legend:'传说' };
+// 字段：name 卡名 / type 类型 / rarity 稀有 / job 所属岗位(null=通用) / cost 费 / keywords 关键词 / short 卡面 / desc 说明 / effects 效果
+const CARD_CONFIGS = {
+  /* ===== 通用池 12 张 ===== */
+  project:    { name:'项目经历', type:'show',   rarity:'common', job:null, cost:1, keywords:['project'],     short:'疑虑-3',        desc:'疑虑 -3。同回合已出「实习」则额外 -1。',            effects:[{t:'reduceDoubt',v:3}] },
+  intern:     { name:'实习经历', type:'show',   rarity:'common', job:null, cost:1, keywords:['intern'],      short:'疑虑-2',        desc:'疑虑 -2。使本回合「项目经历」+1。',                 effects:[{t:'reduceDoubt',v:2}] },
+  coreSkill:  { name:'核心技能', type:'show',   rarity:'fine',   job:null, cost:2, keywords:['project'],     short:'疑虑-5',        desc:'疑虑 -5。',                                        effects:[{t:'reduceDoubt',v:5}] },
+  award:      { name:'竞赛获奖', type:'show',   rarity:'fine',   job:null, cost:2, keywords:['competition'], short:'疑虑-4·抽1',    desc:'疑虑 -4，抽 1 张。',                               effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}] },
+  club:       { name:'社团经历', type:'show',   rarity:'common', job:null, cost:1, keywords:['work'],        short:'疑虑-2',        desc:'疑虑 -2。',                                        effects:[{t:'reduceDoubt',v:2}] },
+  course:     { name:'课程设计', type:'show',   rarity:'common', job:null, cost:1, keywords:['project'],     short:'疑虑-2·抽1',    desc:'疑虑 -2，抽 1 张。',                               effects:[{t:'reduceDoubt',v:2},{t:'drawCard',v:1}] },
+  calm:       { name:'自我调节', type:'mind',   rarity:'common', job:null, cost:1, keywords:[],              short:'护盾+3',        desc:'获得 3 护盾。',                                    effects:[{t:'gainShield',v:3}] },
+  breathe:    { name:'深呼吸',   type:'mind',   rarity:'common', job:null, cost:0, keywords:[],              short:'护盾+1·抽1',    desc:'获得 1 护盾，抽 1 张。',                           effects:[{t:'gainShield',v:1},{t:'drawCard',v:1}] },
+  honest:     { name:'坦诚回应', type:'mind',   rarity:'common', job:null, cost:1, keywords:[],              short:'回心态3',       desc:'回 3 点心态。',                                    effects:[{t:'healMind',v:3}] },
+  askBack:    { name:'反问',     type:'skill',  rarity:'common', job:null, cost:1, keywords:[],              short:'抽2',           desc:'抽 2 张。',                                        effects:[{t:'drawCard',v:2}] },
+  referral:   { name:'内推',     type:'skill',  rarity:'rare',   job:null, cost:1, keywords:['referral'],    short:'展示-1费·下回合+1精力', desc:'本回合展示牌 -1 费；下回合精力 +1。',      effects:[{t:'reduceCost',v:1},{t:'gainEnergyNext',v:1}] },
+  confidence: { name:'自信气场', type:'status', rarity:'rare',   job:null, cost:1, keywords:[],              short:'展示+1',        desc:'本场面试：展示牌疑虑 +1。',                        effects:[{t:'buffShow',v:1}] },
+  misc:       { name:'补充材料', type:'skill',  rarity:'common', job:null, cost:1, keywords:[],              short:'抽1',           desc:'抽 1 张。（中性牌，用于稀释卡组、增加抽牌随机性）', effects:[{t:'drawCard',v:1}] },
+
+  /* ===== 技术岗 10 张 ===== */
+  bagu:       { name:'八股背诵', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['project'],     short:'疑虑-4',        desc:'疑虑 -4。',                                        effects:[{t:'reduceDoubt',v:4}] },
+  leetcode:   { name:'力扣刷题', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['competition'], short:'疑虑-3·展示-1费', desc:'疑虑 -3；本回合后续展示牌 -1 费。',              effects:[{t:'reduceDoubt',v:3},{t:'reduceCost',v:1}] },
+  whiteboard: { name:'白板推导', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['express'],     short:'疑虑-2·护盾+2', desc:'疑虑 -2，护盾 +2。',                               effects:[{t:'reduceDoubt',v:2},{t:'gainShield',v:2}] },
+  sysdesign:  { name:'系统设计', type:'show',   rarity:'fine',   job:'tech', cost:2, keywords:['project'],     short:'疑虑-4·抽1',    desc:'疑虑 -4，抽 1 张。',                               effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}] },
+  algo:       { name:'算法手撕', type:'show',   rarity:'fine',   job:'tech', cost:2, keywords:['competition'], short:'疑虑-6/项目-7', desc:'疑虑 -6；本回合已出【项目】则 -7。',        effects:[{t:'reduceDoubt',v:6},{t:'bonusIfKeyword',kw:'project',v:1}] },
+  opensource: { name:'开源贡献', type:'show',   rarity:'fine',   job:'tech', cost:2, keywords:['project'],     short:'疑虑-5',        desc:'疑虑 -5。',                                        effects:[{t:'reduceDoubt',v:5}] },
+  arch:       { name:'架构讲解', type:'show',   rarity:'rare',   job:'tech', cost:2, keywords:['express'],     short:'疑虑-6·下张×1.5', desc:'疑虑 -6；下一张展示牌疑虑 ×1.5。',               effects:[{t:'reduceDoubt',v:6},{t:'buffNextShowMulti',v:1.5}] },
+  paper:      { name:'顶会论文', type:'show',   rarity:'rare',   job:'tech', cost:3, keywords:['thesis'],      short:'疑虑-9·抽2',    desc:'疑虑 -9，抽 2 张。',                               effects:[{t:'reduceDoubt',v:9},{t:'drawCard',v:2}] },
+  probation:  { name:'转正答辩', type:'skill',  rarity:'rare',   job:'tech', cost:1, keywords:['referral'],    short:'本场展示+2',    desc:'本场面试：展示牌疑虑 +2。',                        effects:[{t:'buffShow',v:2}] },
+  github:     { name:'GitHub万星', type:'show', rarity:'legend', job:'tech', cost:3, keywords:['project'],     short:'疑虑-12',       desc:'疑虑 -12。',                                       effects:[{t:'reduceDoubt',v:12}] },
+
+  /* ===== 产品岗 10 张 ===== */
+  reqdoc:     { name:'需求文档', type:'skill',  rarity:'common', job:'product', cost:1, keywords:['project'],  short:'抽2',           desc:'抽 2 张。',                                        effects:[{t:'drawCard',v:2}] },
+  persona:    { name:'用户画像', type:'skill',  rarity:'common', job:'product', cost:1, keywords:['project'],  short:'看牌库顶3',     desc:'查看牌库顶 3 张。',                                effects:[{t:'peekDeck',v:3}] },
+  competitor: { name:'竞品分析', type:'show',   rarity:'common', job:'product', cost:1, keywords:['project'],  short:'疑虑-2·复制展示', desc:'疑虑 -2；复制本场上一张展示牌的效果。',           effects:[{t:'reduceDoubt',v:2},{t:'copyShow',v:1}] },
+  usresearch: { name:'用户调研', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-3·抽2',    desc:'疑虑 -3，抽 2 张。',                               effects:[{t:'reduceDoubt',v:3},{t:'drawCard',v:2}] },
+  review:     { name:'需求评审', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-4·技能0费', desc:'疑虑 -4；本回合技能牌 0 费。',                   effects:[{t:'reduceDoubt',v:4},{t:'reduceSkillCost',v:9,scope:'turn'}] },
+  analysis:   { name:'数据分析', type:'skill',  rarity:'fine',   job:'product', cost:1, keywords:['competition'], short:'抽1·下回合+1精力', desc:'抽 1；下回合精力 +1。',                     effects:[{t:'drawCard',v:1},{t:'gainEnergyNext',v:1}] },
+  pmind:      { name:'产品思维', type:'status', rarity:'rare',   job:'product', cost:1, keywords:['express'],  short:'本场技能-1费',  desc:'本场面试：技能牌费用 -1。',                        effects:[{t:'reduceSkillCost',v:1,scope:'battle'}] },
+  prototype:  { name:'原型图',   type:'show',   rarity:'rare',   job:'product', cost:2, keywords:['work'],     short:'疑虑-5·每技能牌-1', desc:'疑虑 -5；本场每打 1 张技能牌，疑虑额外 -1（累计）。', effects:[{t:'reduceDoubt',v:5},{t:'scaleBySkillPlayed',v:1}] },
+  upward:     { name:'向上管理', type:'skill',  rarity:'rare',   job:'product', cost:1, keywords:['referral'], short:'展示+1·抽2',    desc:'本场展示牌疑虑 +1，抽 2 张。',                     effects:[{t:'buffShow',v:1},{t:'drawCard',v:2}] },
+  unicorn:    { name:'独角兽产品', type:'show', rarity:'legend', job:'product', cost:3, keywords:['work'],     short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+
+  /* ===== 设计岗 10 张 ===== */
+  portfolio:  { name:'作品集',   type:'show',   rarity:'common', job:'design', cost:1, keywords:['work'],      short:'疑虑-3·护盾+3', desc:'疑虑 -3，护盾 +3。',                               effects:[{t:'reduceDoubt',v:3},{t:'gainShield',v:3}] },
+  inspire:    { name:'灵感',     type:'mind',   rarity:'common', job:'design', cost:0, keywords:['express'],   short:'护盾+1·抽1',    desc:'护盾 +1，抽 1 张。',                               effects:[{t:'gainShield',v:1},{t:'drawCard',v:1}] },
+  emotion:    { name:'情绪价值', type:'mind',   rarity:'common', job:'design', cost:1, keywords:['express'],   short:'护盾+4',        desc:'护盾 +4。',                                        effects:[{t:'gainShield',v:4}] },
+  sketch:     { name:'手绘草图', type:'show',   rarity:'fine',   job:'design', cost:2, keywords:['work'],      short:'疑虑-4·护盾+2', desc:'疑虑 -4，护盾 +2。',                               effects:[{t:'reduceDoubt',v:4},{t:'gainShield',v:2}] },
+  designdreview: { name:'设计评审', type:'show', rarity:'fine',  job:'design', cost:2, keywords:['work'],      short:'疑虑-3·下回合展示+2', desc:'疑虑 -3；下回合展示牌疑虑 +2。',              effects:[{t:'reduceDoubt',v:3},{t:'buffNextTurnShow',v:2}] },
+  overtime:   { name:'熬夜改稿', type:'mind',   rarity:'fine',   job:'design', cost:1, keywords:['work'],      short:'回心态3·抽1',   desc:'回 3 心态，抽 1 张。',                             effects:[{t:'healMind',v:3},{t:'drawCard',v:1}] },
+  visual:     { name:'视觉锤',   type:'show',   rarity:'rare',   job:'design', cost:2, keywords:['work'],      short:'疑虑-5·每3盾-1', desc:'疑虑 -5；本场护盾每累计 3 点，疑虑额外 -1。',      effects:[{t:'reduceDoubt',v:5},{t:'scaleByShield',v:3}] },
+  position:   { name:'差异化定位', type:'status', rarity:'rare', job:'design', cost:1, keywords:['express'],   short:'护盾上限+3',    desc:'本场护盾上限 +3。',                                effects:[{t:'raiseShieldCap',v:3}] },
+  healing:    { name:'治愈系审美', type:'mind', rarity:'rare',   job:'design', cost:1, keywords:['work'],      short:'护盾+3·每回合回1', desc:'护盾 +3；每回合结束若护盾>0，回 1 心态。',        effects:[{t:'gainShield',v:3},{t:'regenIfShield',v:1}] },
+  golden:     { name:'金罗盘大奖', type:'show', rarity:'legend', job:'design', cost:3, keywords:['work'],      short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+
+  /* ===== 运营岗 10 张 ===== */
+  outreach:   { name:'拉新话术', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-2·3连+1精力', desc:'疑虑 -2；若本回合展示牌已达 3 张，下回合精力 +1（同回合最多 1 次）。', effects:[{t:'reduceDoubt',v:2},{t:'gainEnergyNextIfShows',v:1,n:3,onceTurn:true}] },
+  community:  { name:'社群运营', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-4',        desc:'疑虑 -4。',                                        effects:[{t:'reduceDoubt',v:4}] },
+  report:     { name:'数据报表', type:'skill',  rarity:'common', job:'ops', cost:1, keywords:['competition'], short:'精力+1·抽1',    desc:'精力 +1，抽 1 张。',                               effects:[{t:'gainEnergy',v:1},{t:'drawCard',v:1}] },
+  eventplan:  { name:'活动策划', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-4·抽1',    desc:'疑虑 -4，抽 1 张。',                               effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}] },
+  channel:    { name:'渠道合作', type:'skill',  rarity:'fine',   job:'ops', cost:1, keywords:['referral'],    short:'下回合+2精力',  desc:'下回合精力 +2。',                                  effects:[{t:'gainEnergyNext',v:2}] },
+  viral:      { name:'流量裂变', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-5·复制展示', desc:'疑虑 -5；复制本场上一张展示牌的效果。',            effects:[{t:'reduceDoubt',v:5},{t:'copyShow',v:1}] },
+  hacker:     { name:'增长黑客', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-6·每精力牌-1', desc:'疑虑 -6；本场每打 1 张精力牌，疑虑额外 -1。',   effects:[{t:'reduceDoubt',v:6},{t:'scaleByEnergyCard',v:1}] },
+  private:    { name:'私域沉淀', type:'status', rarity:'rare',   job:'ops', cost:1, keywords:['referral'],    short:'本场技能-1费',  desc:'本场面试：技能牌费用 -1。',                        effects:[{t:'reduceSkillCost',v:1,scope:'battle'}] },
+  livestream: { name:'直播带岗', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['express'],     short:'疑虑-6·≥2精力牌再-3', desc:'疑虑 -6；本场已打 ≥2 张精力牌则额外 -3。',   effects:[{t:'reduceDoubt',v:6},{t:'bonusIfEnergyCards',n:2,v:3}] },
+  mass:       { name:'全民投递', type:'show',   rarity:'legend', job:'ops', cost:3, keywords:['referral'],    short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+
+  /* ===== 数据岗 10 张 ===== */
+  abtest:     { name:'A/B测试',  type:'skill',  rarity:'common', job:'data', cost:0, keywords:['project'],     short:'疑虑-1·猜中免伤3', desc:'疑虑 -1（0 费）。宣告下题类型：猜中免疫该题心态伤害并额外疑虑 -3，猜错无惩罚。', effects:[{t:'reduceDoubt',v:1},{t:'guess',mode:'immune',v:3}] },
+  feature:    { name:'特征工程', type:'skill',  rarity:'common', job:'data', cost:1, keywords:['competition'], short:'弃手牌重抽3',   desc:'弃掉手牌，重抽 3 张。',                            effects:[{t:'discardAndDraw',v:3}] },
+  clean:      { name:'数据清洗', type:'show',   rarity:'common', job:'data', cost:1, keywords:['competition'], short:'疑虑-2·抽1',    desc:'疑虑 -2，抽 1 张。（展示牌，吃专业力加成）',        effects:[{t:'reduceDoubt',v:2},{t:'drawCard',v:1}] },
+  modeling:   { name:'建模预测', type:'show',   rarity:'fine',   job:'data', cost:2, keywords:['project'],     short:'疑虑-5·猜题',   desc:'疑虑 -5；宣告下题类型，猜中额外 -2。',              effects:[{t:'reduceDoubt',v:5},{t:'guess',mode:'bonus',v:2}] },
+  regression: { name:'回归分析', type:'show',   rarity:'fine',   job:'data', cost:2, keywords:['thesis'],      short:'疑虑-5·骰点-1', desc:'疑虑 -5；本回合面试官骰点 -1。',                   effects:[{t:'reduceDoubt',v:5},{t:'reduceDice',v:1}] },
+  hypothesis: { name:'假设检验', type:'skill',  rarity:'fine',   job:'data', cost:1, keywords:['thesis'],      short:'重掷1次',       desc:'重掷面试官骰子 1 次。',                            effects:[{t:'rerollDice',v:1}] },
+  causal:     { name:'因果推断', type:'show',   rarity:'rare',   job:'data', cost:2, keywords:['thesis'],      short:'疑虑-6·每猜中-1', desc:'疑虑 -6；本场每猜中 1 次，疑虑额外 -1。',          effects:[{t:'reduceDoubt',v:6},{t:'scaleByGuess',v:1}] },
+  tuning:     { name:'模型调参', type:'status', rarity:'rare',   job:'data', cost:1, keywords:['project'],     short:'本场重掷+1',    desc:'本场重掷骰子次数 +1。',                            effects:[{t:'extraReroll',v:1}] },
+  finetune:   { name:'大模型微调', type:'show', rarity:'rare',   job:'data', cost:2, keywords:['project'],     short:'疑虑-6·猜中2次-3', desc:'疑虑 -6；若本场已猜中 ≥2 次，额外 -3。',           effects:[{t:'reduceDoubt',v:6},{t:'bonusIfGuess',n:2,v:3}] },
+  middletable:{ name:'数据中台', type:'show',   rarity:'legend', job:'data', cost:3, keywords:['project'],     short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+};
+// 通用池 + 当前岗位池
+function cardPool(){
+  return Object.keys(CARD_CONFIGS).filter(id => {
+    const c = CARD_CONFIGS[id];
+    return !c.job || c.job === (s && s.job);
+  });
+}
+const TYPE_STYLE = { show:{label:'展示'}, mind:{label:'心态'}, skill:{label:'技能'}, status:{label:'状态'} };
+const STAT_NAME = { skillPower:'专业力', stressResist:'抗压力', express:'表达力' };
+
+let s, b;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+function doubtToday(baseDoubt, tier){
+  // 第 1 天不打折，之后每天按档位系数涨
+  const d = currentDay();
+  const g = DOUBT_GROWTH[tier] || 0.015;
+  let v = Math.max(1, Math.round(baseDoubt * (1 + (d - 1) * g)));
+  if(s && s.mod && s.mod.id === 'grind') v = Math.round(v * 1.15);   // 内卷年：疑虑 +15%
+  return v;
+}
+// 中小厂的轻机制变体（单次 ±1、低频、可预判，天生适合短战斗）
+const LIGHT_VARIANTS = ['exam','redpen','hourglass','envelope','punch','water'];
+function newCompany(id){
+  const c = COMPANY_CONFIGS[id];
+  let iv = c.interviewer;
+  // 变体概率 0.2→0.6：实测 900 场里 14 个特殊面试官合计只占 7%、8 个不到 0.5%；
+  // 提到 0.6 后占 20%、14/14 都能出现，五岗分数不变（老G v3「战斗没记忆点」）
+  if(c.variantPool && Math.random() < 0.6){
+    iv = c.variantPool[Math.floor(Math.random() * c.variantPool.length)];
+  } else if((c.tier === 'small' || c.tier === 'mid') && Math.random() < 0.25){
+    // 老G v4 不足4：前 12 天市场全是小/中厂、面试官固定档案袋或打印机，玩家第一印象最单调。
+    // 给中小厂 25% 概率换成轻机制变体，让前 1/3 赛季也有变化
+    iv = LIGHT_VARIANTS[Math.floor(Math.random() * LIGHT_VARIANTS.length)];
+  }
+  return { id, doubt: doubtToday(c.doubt, c.tier), baseDoubt: c.doubt,
+           hireProgress:(c.startHire || 0), hired:false, strike:0, deadline:c.deadline, interviewer: iv };
 }
 
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+// ============ 秋招季 ============
+function startSeason(jobId){
+  const job = jobId || 'tech';
+  const jc = JOB_CONFIGS[job];
+  s = { job, day:MAX_DAY, energy:MAX_ENERGY, confidence:MAX_CONFIDENCE,
+        skillPower:0, stressResist:0, express:0, exp:0, pendingUpgrade:0, focus:0,
+        resumeDeck:[...jc.starterDeck],
+        market:[], applied:[], offers:[], totalOfferScore:0, deckPool:[...COMPANY_DECK], phase:'playing',
+        maxScore:Math.round(Object.keys(COMPANY_CONFIGS).reduce((a,id)=>a+COMPANY_CONFIGS[id].offerScore,0) * RANK_REACH),
+        resultShown:false,
+        applyCount:0, interviewCount:0, applyParity:0, confHalf:0, draftCount:0, freeDraftsUsed:0, confLossUsed:false, milestoneDone:{}, penaltyUsed:{}, graveyard:[], draftOptions:null, limitedSeen:false };
+  s.mod = rollSeasonMod();                     // 赛季形势：每局随机，改变整季节奏
+  if(jc.mainStat) s[jc.mainStat] = 1;          // 标准岗：主修维度开局 +1
+  else if(jc.startStat) s[jc.startStat] = 1;   // 进阶岗：没有主修，给 1 点开局补偿（运营必需，实测无补偿 88% 归零）
+  b = null;
+  shuffle(s.deckPool);
+  fillMarket();
+  resetLog();
+  log('秋招季开始！岗位：' + jc.name + '（质变『' + MUTATION_INFO[jc.mutation].name + '』）');
+  log(MAX_DAY + ' 天倒计时。投递 1 / 面试 ' + interviewCost() + ' / 准备 2 精力。');
+  log(s.mod.icon + '【' + s.mod.name + '】' + s.mod.desc, 'win');
+  document.getElementById('jobMask').style.display = 'none';
+  const dm = document.getElementById('draftMask'); if(dm) dm.style.display = 'none';
+  render();
+}
+function currentDay(){ return MAX_DAY - s.day + 1; }   // 第几天（1 → 30）
+const LIMITED_DAY = 13, LIMITED_WINDOW = 4;   // 第 13 天起、持续 4 天内必放一场限时面试
+function fillMarket(){
+  const day = currentDay();
+  // 季中特殊事件：限时面试（时钟关卡）——到点必然出现，不靠随机
+  if(!s.limitedSeen && day >= LIMITED_DAY && day < LIMITED_DAY + LIMITED_WINDOW
+     && !s.market.some(c => c.id === 'limitedFair')){
+    const lc = COMPANY_CONFIGS.limitedFair;
+    s.limitedSeen = true;
+    s.market.unshift({ id:'limitedFair', doubt:lc.doubt, hireProgress:lc.startHire, hired:false,
+                       strike:0, deadline:2, interviewer:'clock' });
+    log('【限时面试】招聘会只在第 ' + LIMITED_DAY + '~' + (LIMITED_DAY+LIMITED_WINDOW-1) + ' 天开放，招满即止');
+  }
+  let guard = 0;
+  while(s.market.length < marketSize() && s.deckPool.length > 0 && guard++ < 100){
+    // 方案4：随机抽取已解锁公司（原来是 findIndex 顺序取，导致顶流出现完全可预测、获取数恒定）
+    const cand = s.deckPool.filter(id => (COMPANY_CONFIGS[id].unlockDay || 1) <= day);
+    if(!cand.length) break;
+    const hasTop = s.market.some(c => COMPANY_CONFIGS[c.id].tier === 'top');
+    const topCand = cand.filter(id => COMPANY_CONFIGS[id].tier === 'top');
+    const pickId = (!hasTop && topCand.length)
+      ? topCand[Math.floor(Math.random()*topCand.length)]
+      : cand[Math.floor(Math.random() * cand.length)];
+    s.market.push(newCompany(s.deckPool.splice(s.deckPool.indexOf(pickId), 1)[0]));
   }
 }
 
-function startBattle() {
-  state = newState();
-  for (const id of STARTER_DECK) state.drawPile.push(id);
-  shuffle(state.drawPile);
-  startPlayerTurn();
+let toastTimer = null;
+function toast(msg, kind){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-function startPlayerTurn() {
-  state.phase = 'player';
-  state.turn++;
-  state.energy = state.maxEnergy + state.pendingEnergyBonus;
-  state.pendingEnergyBonus = 0;
-  state.playedInternThisTurn = false;
-  state.showCostReduction = 0;
-  drawCards(HAND_SIZE);
+function apply(i){
+  if(s.phase !== 'playing') return;
+  // 运营岗「人脉广」：隔次免单（第 1 次扣 1，第 2 次免，均摊 0.5）
+  s.applyParity = (s.applyParity || 0) + 1;
+  const free = (s.job === 'ops') && (s.applyParity % 2 === 0);
+  const cost = free ? 0 : APPLY_COST;
+  if(s.energy < cost){ s.applyParity--; toast('精力不够了，先回便利贴结束今天', 'warn'); return; }
+  s.energy -= cost;
+  const c = s.market.splice(i,1)[0];
+  s.applied.push(c);
+  s.applyCount = (s.applyCount || 0) + 1;
+  checkMilestone();
+  fillMarket();
+  log('投递「' + COMPANY_CONFIGS[c.id].name + '」');
+  toast('已投「' + COMPANY_CONFIGS[c.id].name + '」· ' + (free ? '人脉免单 精力 -0' : '精力 -' + APPLY_COST));
+  render();
 }
 
-function drawCards(n) {
-  for (let i = 0; i < n; i++) {
-    if (state.drawPile.length === 0) {
-      if (state.discardPile.length === 0) break;
-      state.drawPile = state.discardPile.splice(0);
-      shuffle(state.drawPile);
+// ===== 攒经历 · 三选一（老G P1-4）=====
+const RARITY_LABEL = { common:'普通', fine:'精良', rare:'稀有', legend:'传说' };
+const RARITY_WEIGHT = { common:60, fine:25, rare:12, legend:3 };
+const KW_LABEL = { intern:'实习', project:'项目', competition:'竞赛', thesis:'论文', work:'作品', referral:'内推', express:'表达' };
+
+function rollDraftCandidates(n){
+  const pool = cardPool();
+  const byRar = {};
+  pool.forEach(id => { const r = CARD_CONFIGS[id].rarity || 'common'; (byRar[r] = byRar[r] || []).push(id); });
+  const order = ['common','fine','rare','legend'];
+  const total = order.reduce((a, k) => a + RARITY_WEIGHT[k], 0);
+  const out = [], used = new Set();
+  let guard = 0;
+  while(out.length < n && guard++ < 300){
+    let r = Math.random() * total, rar = 'common';
+    for(const k of order){ r -= RARITY_WEIGHT[k]; if(r <= 0){ rar = k; break; } }
+    const list = byRar[rar] || [];
+    if(!list.length) continue;
+    const id = list[Math.floor(Math.random() * list.length)];
+    if(used.has(id)) continue;
+    used.add(id); out.push(id);
+  }
+  if(out.length < n){   // 兜底：稀有度过窄时用池子补齐
+    for(const id of pool){ if(out.length >= n) break; if(!used.has(id)){ used.add(id); out.push(id); } }
+  }
+  // 体验保障：三张全普通时，把最后一张换成精良以上（否则"选一张"没有决策价值）
+  if(out.length === n && out.every(id => (CARD_CONFIGS[id].rarity || 'common') === 'common')){
+    const better = pool.filter(id => ['fine','rare','legend'].includes(CARD_CONFIGS[id].rarity) && !used.has(id));
+    if(better.length) out[n-1] = better[Math.floor(Math.random() * better.length)];
+  }
+  return out;
+}
+
+function openDraft(){
+  const ids = rollDraftCandidates(3);
+  if(!ids.length){ log('没有可选卡牌'); return; }
+  const topRar = ids.reduce((a, id) => {
+    const r = CARD_CONFIGS[id].rarity;
+    return (r === 'legend' || (r === 'rare' && a !== 'legend')) ? r : a;
+  }, 'common');
+  sfx('event:/SFX/Meta/DraftReveal', { rarity: topRar });
+  s.draftOptions = ids;
+  const box = document.getElementById('draftList');
+  box.innerHTML = ids.map((id, i) => {
+    const c = CARD_CONFIGS[id];
+    const kw = (c.keywords || []).map(k => KW_LABEL[k] || k).join(' · ');
+    return '<div class="draft-card ' + (c.rarity || 'common') + '" data-i="' + i + '">' +
+      '<div class="dc-rar">' + (RARITY_LABEL[c.rarity] || '普通') + '</div>' +
+      '<div><span class="dc-cost">' + c.cost + ' 费</span><span class="dc-type">' +
+        ((TYPE_STYLE[c.type] || {}).label || '') + '</span></div>' +
+      '<div class="dc-name">' + c.name + '</div>' +
+      '<div class="dc-desc">' + c.desc + '</div>' +
+      (kw ? '<div class="dc-kw">关键词：' + kw + '</div>' : '') +
+    '</div>';
+  }).join('');
+  box.querySelectorAll('.draft-card').forEach(el => {
+    el.onclick = () => pickDraft(parseInt(el.dataset.i, 10));
+  });
+  const sub = document.getElementById('draftSub');
+  const isFull = s.resumeDeck.length >= DECK_SOFT_CAP;
+  if(sub) sub.textContent = isFull
+    ? '卡组已满 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张加入，再弃掉一张'
+    : '卡组 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张加入';
+  document.getElementById('draftMask').style.display = 'flex';
+}
+
+function pickDraft(i){
+  if(!s.draftOptions) return;
+  const id = s.draftOptions[i];
+  if(!id) return;
+  if(s.resumeDeck.length >= DECK_SOFT_CAP){
+    s.pendingCard = id;                       // 卡组满：先选弃哪张
+    document.getElementById('draftMask').style.display = 'none';
+    openDeckPicker(id);
+    return;
+  }
+  s.resumeDeck.push(id);
+  s.draftOptions = null;
+  document.getElementById('draftMask').style.display = 'none';
+  log('攒经历，选了「' + CARD_CONFIGS[id].name + '」（卡组 ' + s.resumeDeck.length + ' 张）');
+  render();
+}
+
+/* ===== 换卡：卡组满时弃掉一张，把新卡放进来 ===== */
+function cardChipHTML(id, extra){
+  const c = CARD_CONFIGS[id];
+  return '<div class="deck-chip ' + (c.rarity || 'common') + '" data-id="' + id + '">' +
+    '<span class="dch-cost">' + c.cost + '</span>' +
+    '<span class="dch-name">' + c.name + '</span>' +
+    '<span class="dch-type">' + ((TYPE_STYLE[c.type] || {}).label || '') + '</span>' +
+    (extra ? '<span class="dch-extra">' + extra + '</span>' : '') +
+  '</div>';
+}
+function openDeckPicker(newId){
+  const box = document.getElementById('deckList');
+  const sub = document.getElementById('deckSub');
+  const nc = CARD_CONFIGS[newId];
+  if(sub) sub.innerHTML = '新卡：<b>' + nc.name + '</b>　' + nc.desc +
+    '<br>点下面一张弃掉，再把它放进来（共 ' + s.resumeDeck.length + ' 张，同名牌已合并计数）';
+  // 按类型排序，同名卡合并计数
+  const counts = {};
+  s.resumeDeck.forEach(id => counts[id] = (counts[id] || 0) + 1);
+  const order = { show:0, mind:1, skill:2, status:3 };
+  const ids = Object.keys(counts).sort((x,y) => {
+    const dx = (order[CARD_CONFIGS[x].type]||9) - (order[CARD_CONFIGS[y].type]||9);
+    return dx !== 0 ? dx : CARD_CONFIGS[x].cost - CARD_CONFIGS[y].cost;
+  });
+  box.innerHTML = ids.map(id => cardChipHTML(id, counts[id] > 1 ? '×' + counts[id] : '')).join('');
+  box.querySelectorAll('.deck-chip').forEach(el => {
+    el.onclick = () => finishReplace(el.dataset.id);
+  });
+  document.getElementById('deckMask').style.display = 'flex';
+}
+function finishReplace(dropId){
+  const newId = s.pendingCard;
+  if(!newId) return;
+  const idx = s.resumeDeck.indexOf(dropId);
+  if(idx < 0) return;
+  s.resumeDeck.splice(idx, 1);
+  s.resumeDeck.push(newId);
+  s.pendingCard = null; s.draftOptions = null;
+  document.getElementById('deckMask').style.display = 'none';
+  log('换卡：「' + CARD_CONFIGS[dropId].name + '」→「' + CARD_CONFIGS[newId].name + '」');
+  toast('换卡完成：弃「' + CARD_CONFIGS[dropId].name + '」');
+  render();
+}
+function cancelReplace(){
+  if(!s.pendingCard) return;
+  s.pendingCard = null; s.draftOptions = null;
+  document.getElementById('deckMask').style.display = 'none';
+  const paid = s.draftPaid || 1;   // 按实际花费退（换卡成本已递增 2/3/4）
+  s.energy = Math.min(energyCap(), s.energy + paid);
+  s.draftPaid = 0;
+  log('换卡取消，退回 ' + paid + ' 精力');
+  render();
+}
+
+function skipDraft(){
+  if(!s.draftOptions) return;
+  s.draftOptions = null;
+  const paid = s.draftPaid || 1;
+  s.energy = Math.min(energyCap(), s.energy + paid);
+  s.draftPaid = 0;
+  document.getElementById('draftMask').style.display = 'none';
+  log('攒经历：都不要，退回 ' + paid + ' 精力');
+  render();
+}
+
+// 攒经历（换卡）成本递增：第 1/2/3+ 次分别 2/3/4 点精力
+// 产品岗精力紧，固定 2 点会连换十几换把面试挤掉；递增让它自然停在 2 次（老G P1-D 的「降到 3-5 次」目标）
+// 老G v5 建议2：换卡不该和精力共用一套预算，否则「换一次=少一场面试」，一季只换 2 次。
+// 改成每打完 3 场面试攒 1 次免费换卡；免费额度用完才回到 2/3/4 的精力成本
+function freeDraftsLeft(){
+  if(!s) return 0;
+  const earned = Math.floor((s.interviewCount || 0) / 5);
+  return Math.max(0, earned - (s.freeDraftsUsed || 0));
+}
+function draftCost(){
+  if(freeDraftsLeft() > 0) return 0;   // 有免费额度
+  const n = s && s.draftCount ? s.draftCount : 0;
+  // 付费换卡保持 2/3/4（封顶 3 实测会让 AI 天天换、分数飙到 68-70，已回滚）
+  return n === 0 ? 2 : (n === 1 ? 3 : 4);
+}
+function prepare(type){
+  const need = (type === 'draw') ? draftCost() : PREPARE_COST;
+  if(s.phase!=='playing' || s.energy < need) return;
+  if(type === 'draw'){
+    // 免费额度优先用，用完才扣精力（老G v5 建议2）
+    if(freeDraftsLeft() > 0){
+      s.freeDraftsUsed = (s.freeDraftsUsed || 0) + 1;
+      s.draftPaid = 0;
+    } else {
+      s.energy -= need;
+      s.draftCount = (s.draftCount || 0) + 1;
+      s.draftPaid = need;   // skipDraft 按实际花费退回
     }
-    const c = state.drawPile.pop();
-    if (c) state.hand.push(c);
+    openDraft();            // 三选一；卡组满时选中后要弃掉一张（换卡）
+    render();
+    return;
+  } else if(type === 'focus'){
+    s.energy -= PREPARE_COST;
+    s.focus = 1;
+    log('刷面经：下一场面试削疑虑 +2');
+  } else {
+    s.energy -= PREPARE_COST;
+    s.exp += 1;
+    log('刷题：经验 +1 → ' + s.exp + '/' + EXP_UPGRADE);
+    settleExp();
+  }
+  render();
+}
+function settleExp(){ while(s.exp >= EXP_UPGRADE){ s.exp -= EXP_UPGRADE; s.pendingUpgrade++; } }
+// 检查成长里程碑：达成即 +1 升级点（每个里程碑只给一次）
+function checkMilestone(){
+  const m = JOB_MILESTONE[s.job];
+  if(!m) return;
+  const v = s[m.counter] || 0;
+  if(!s.milestoneDone) s.milestoneDone = {};
+  m.steps.forEach(step => {
+    const key = s.job + step;
+    if(v >= step && !s.milestoneDone[key]){
+      s.milestoneDone[key] = true;
+      s.pendingUpgrade++;
+      log('【' + JOB_CONFIGS[s.job].name + '】' + m.label + '达 ' + step + ' 家，成长 +1 升级点', 'win');
+      toast(m.label + '达 ' + step + ' 家：三维 +1 升级点');
+    }
+  });
+}
+function upgradeStat(key){
+  if(s.pendingUpgrade <= 0 || s[key] >= MAX_STAT) return;
+  s[key]++; s.pendingUpgrade--;
+  sfx('event:/SFX/Meta/Upgrade');
+  log('升级「' + STAT_NAME[key] + '」→ Lv' + s[key]);
+  render();
+}
+
+// 精力上限。注意：基础精力已从 6 升到 7，若再给运营 +1 会变成 8 点 = 一天打两场，
+// 实测扩池后运营场均 38.9 场、拿 37 个 offer，直接破坏平衡（老G v2 之后发现）。
+// 运营「人脉广」的成长改为"投递名额 +1"（见 appliedLimit），不再动精力。
+function energyCap(){ return MAX_ENERGY; }
+function endDay(){
+  if(s.phase!=='playing') return;
+  sfx('event:/SFX/UI/PageFlip');
+  s.day--;
+  for(let i=s.applied.length-1;i>=0;i--){
+    const c = s.applied[i];
+    c.hireProgress += hireSpeedOf(c.id);
+    if(c.hireProgress >= HIRE_THRESHOLD){
+      // 顶流招满不扣信心：失败本身已经不扣了，若招满再扣一次就是「双杀」（老G v6 A-1）
+      const isTop = COMPANY_CONFIGS[c.id].tier === 'top';
+      log('「' + COMPANY_CONFIGS[c.id].name + '」招满了！线作废' + (isTop ? '（信心不损）' : '，信心 -1'), 'enemy');
+      s.applied.splice(i,1); if(!isTop) s.confidence--;
+      if(s.graveyard) s.graveyard.push(c.id);
+    }
+  }
+  for(let i=s.market.length-1;i>=0;i--){
+    const c = s.market[i];
+    c.deadline--;
+    if(c.deadline <= 0){
+      log('「' + COMPANY_CONFIGS[c.id].name + '」投递窗口关闭', 'enemy');
+      s.market.splice(i,1);
+      if(s.graveyard) s.graveyard.push(c.id);
+      fillMarket();
+    }
+  }
+  // 补录：每 6 天放一批（招满/过期的公司回流，模拟第二批岗位）
+  const curDay = MAX_DAY - s.day;
+  if(curDay > 0 && curDay % 6 === 0 && curDay < MAX_DAY && s.graveyard.length > 0){
+    const back = s.graveyard.splice(0, 4);
+    s.deckPool.push.apply(s.deckPool, back);
+    log('【补录】' + back.length + ' 家公司放出第二批岗位', 'win');
+    fillMarket();
+  }
+  s.energy = energyLimit();
+  s.focus = 0;
+  log('—— 第 ' + (MAX_DAY - s.day) + ' 天结束 ——');
+  checkSeasonEnd();
+  render();
+  closeScreen();
+}
+
+function checkSeasonEnd(){
+  if(s.confidence <= 0) s.phase = 'lost';
+  else if(s.day <= 0) s.phase = 'won';
+}
+
+// ============ 战斗 ============
+const ENERGY_CARDS = ['outreach','report','channel'];   // 运营「精力牌」
+// 档案袋「按流程走」：骰点序列固定可预测（2/4/6/3/5/1 循环），但伤害仍按骰表结算
+const FIXED_DICE = [2,4,6,3,5,1];
+function hasSig(id){
+  const iv = INTERVIEWER_CONFIGS[b.interviewer];
+  return !!iv && iv.signature.some(x => x.id === id);
+}
+// 群面环节 = 投影仪 / 白板 / 会议桌（对应真实校招的无领导小组讨论）
+const GROUP_INTERVIEWERS = ['projector','whiteboard','table'];
+function isGroupInterview(){
+  return !!b && GROUP_INTERVIEWERS.indexOf(b.interviewer) >= 0;
+}
+function sigNames(){
+  const iv = INTERVIEWER_CONFIGS[b.interviewer];
+  return iv ? iv.signature.map(x => SIG_NAME[x.id]).join(' + ') : '';
+}
+// 表达力：Lv1 多抽1 / Lv2 多抽1 / Lv3 多抽2（策划 A3 表）
+function expressDraw(){
+  return s.express >= 3 ? 2 : (s.express >= 1 ? 1 : 0);
+}
+function handSize(){
+  let n = HAND_SIZE + expressDraw();
+  if(s.job === 'product' && s.express >= 3) n += 1;   // 质变「思维导图」手牌 +1
+  if(hasSig('closedBook')) n -= 1;                    // 试卷「闭卷」手牌 −1
+  return Math.max(2, n);
+}
+// 抗压力：Lv1 护盾+3 / Lv2 +6 / Lv3 +6（外加每回合 +1，见 startPlayerTurn）
+function resistShield(){
+  return s.stressResist >= 2 ? 6 : s.stressResist * 3;
+}
+
+function startInterview(index){
+  if(s.phase!=='playing' || s.energy < interviewCost()) return;
+  const company = s.applied[index];
+  if(!company) return;
+  const cfg = COMPANY_CONFIGS[company.id];
+  s.energy -= interviewCost();
+  s.interviewCount = (s.interviewCount || 0) + 1;
+  checkMilestone();
+  let initialDoubt = company.doubt;
+  if(company.strike >= 2) initialDoubt = Math.max(0, initialDoubt - STRIKE_BONUS);
+  if(s.focus === 1){ initialDoubt = Math.max(0, initialDoubt - 2); s.focus = 0; }
+  let spreadPenalty = 0;
+  const lineCount = s.applied.length;
+  if(lineCount >= 6) spreadPenalty = 2; else if(lineCount >= 4) spreadPenalty = 1;
+  // 运营岗「人脉广」：投递满 15 家后海投分散惩罚减半（设计文档 7.0 第 3 条）
+  if(spreadPenalty > 0 && s.job === 'ops' && s.milestoneDone && s.milestoneDone['ops15']){
+    spreadPenalty = Math.floor(spreadPenalty / 2);
+  }
+  b = {
+    companyId: company.id,
+    interviewer: (company.interviewer && INTERVIEWER_CONFIGS[company.interviewer]) ? company.interviewer : cfg.interviewer,
+    startDoubt: initialDoubt, doubt: initialDoubt,
+    mind: BATTLE_MIND + (cfg.limited ? 8 : 0), maxMind: BATTLE_MIND + (cfg.limited ? 8 : 0),
+    energy: BATTLE_ENERGY, maxEnergy: BATTLE_ENERGY,
+    limited: !!cfg.limited, limitHire: company.hireProgress,
+    shield: resistShield(), shieldCap: 30, regenShield: 0,
+    spreadPenalty: spreadPenalty,
+    hand: [], drawPile: [...s.resumeDeck], discardPile: [],
+    turn: 0, phase: 'player',
+    buffShowValue: 0, buffNextTurnShow: 0, showCostReduction: 0,
+    skillCostTurn: 0, skillCostBattle: 0, allCostUp: 0,
+    playedInternThisTurn: false, pendingEnergyBonus: 0,
+    playedThisTurn: [], playedKeywords: {}, keywordsBattle: {}, skillPlayedCount: 0, energyCardCount: 0,
+    nextShowMulti: 1, rerollsLeft: 0, diceMod: 0,
+    lastShowId: null, cardPlayCount: {},
+    basicStreak: 0, noCutStreak: 0, redLightOn: false,
+    upcomingRoll: null, upcomingQ: null, rerollUsed: false, peekUsed: false,
+    srTarget: null, askBanned: false, mindCardPlayed: false, showPlayedThisTurn: false,
+    showDiscountCount: 0, forecastDecoy: null, forecastOrder: 0, outreachFired: false,
+    markPen: 0,
+    declaredQ: null, guessMode: null, guessV: 0, guessHits: 0,
+    // 顶流「分段评审」（核心规则改动验证）：疑虑分 3 段，每段换一位面试官
+    phaseSeg: 0, segCut: 0,
+    segLen: (cfg.tier === 'top') ? Math.ceil(initialDoubt / 3) : 0,
+    lastEnemyAction: '', sigNote: ''
+  };
+  shuffle(b.drawPile);
+  startPlayerTurn();
+  document.getElementById('battleMask').style.display = 'flex';
+  renderBattle();
+  if(company.strike >= 2) setTimeout(() => playVfx('vfxCombo'), 80);
+}
+
+const Q_INFO = {
+  basic:      { label:'基础题',   dmg:1 },
+  hard:       { label:'难题',     dmg:2 },
+  probe:      { label:'追问',     dmg:1 },
+  comboProbe: { label:'连环追问', dmg:1 }
+};
+function baseRoll(offset){
+  offset = offset || 0;
+  if(hasSig('processFlow')) return FIXED_DICE[(b.turn - 1 + offset) % 6];
+  return rollDice();
+}
+function resolveQuestion(roll){
+  const cfg = COMPANY_CONFIGS[b.companyId];
+  let q = rollQuestion(roll, cfg.tier);
+  if(hasSig('twoPhase') && b.startDoubt > 0 && b.doubt <= b.startDoubt * 0.5) q = roll <= 3 ? 'probe' : 'comboProbe';
+  if(hasSig('redLight') && b.noCutStreak >= 2) q = 'comboProbe';
+  return q;
+}
+function showForecast(){
+  const el = document.getElementById('bForecast');
+  if(!el) return;
+  if(s.job !== 'data' || b.upcomingQ == null){ el.classList.remove('show'); el.innerHTML = ''; return; }
+  // 2 选 1：只给「可能是 A 或 B」，不给准确答案（否则猜题变成抄答案）
+  const real = Q_INFO[b.upcomingQ];
+  const decoy = Q_INFO[b.forecastDecoy] || real;
+  const pair = b.forecastOrder === 0 ? [real, decoy] : [decoy, real];
+  el.innerHTML = '<img class="fc-ico" src="assets/icon/insight.png" alt="" onerror="this.remove()">' +
+                 '数据直觉 · 本回合出题可能是 <b>' + pair[0].label + '</b> 或 <b>' + pair[1].label + '</b>';
+  el.classList.add('show');
+}
+function prepareForecast(){
+  if(s.job !== 'data'){ b.upcomingRoll = null; b.upcomingQ = null; showForecast(); return; }
+  b.upcomingRoll = baseRoll(0);
+  b.upcomingQ = resolveQuestion(b.upcomingRoll);
+  // 生成干扰项与展示顺序（每次重新抽，避免玩家记住固定排序）
+  const others = Object.keys(Q_INFO).filter(q => q !== b.upcomingQ);
+  b.forecastDecoy = others[Math.floor(Math.random() * others.length)];
+  b.forecastOrder = Math.random() < 0.5 ? 0 : 1;
+  showForecast();
+}
+function renderTools(){
+  const box = document.getElementById('bTools');
+  if(!box) return;
+  box.innerHTML = '';
+  if(s.job !== 'data'){ box.classList.remove('show'); return; }
+  const canReroll = (s.interviewCount || 0) >= 3;
+  const canPeek = (s.interviewCount || 0) >= 6;
+  if(!canReroll && !canPeek){ box.classList.remove('show'); return; }
+  box.classList.add('show');
+  if(canReroll){
+    const btn = document.createElement('button');
+    btn.className = 'b-tool';
+    btn.textContent = b.rerollUsed ? '重掷（已用）' : '重掷骰点';
+    btn.disabled = !!b.rerollUsed || b.phase !== 'player';
+    btn.onclick = () => {
+      if(b.rerollUsed || b.phase !== 'player') return;
+      b.rerollUsed = true; b.rerollLeftInTurn = 0;
+      b.upcomingRoll = (b.upcomingRoll % 6) + 1 > 6 ? 1 : b.upcomingRoll + 1;   // 换一个骰点
+      b.upcomingQ = resolveQuestion(b.upcomingRoll);
+      showForecast(); renderTools();
+      toast('重掷：本回合出题变为「' + Q_INFO[b.upcomingQ].label + '」');
+    };
+    box.appendChild(btn);
+  }
+  if(canPeek){
+    const btn = document.createElement('button');
+    btn.className = 'b-tool';
+    btn.textContent = b.peekUsed ? '预读（已用）' : '预读（看2弃1）';
+    btn.disabled = !!b.peekUsed || b.phase !== 'player';
+    btn.onclick = () => { if(!b.peekUsed) openPeek(); };
+    box.appendChild(btn);
+  }
+}
+function openPeek(){
+  const top = [];
+  for(let i = 0; i < 2; i++){
+    const id = b.drawPile[b.drawPile.length - 1 - i];
+    if(id) top.push(id);
+  }
+  if(!top.length){ toast('牌库空了'); return; }
+  const box = document.getElementById('peekBtns');
+  box.innerHTML = '';
+  top.forEach(id => {
+    const btn = document.createElement('button');
+    btn.textContent = '弃「' + CARD_CONFIGS[id].name + '」';
+    btn.onclick = () => {
+      const idx = b.drawPile.lastIndexOf(id);
+      if(idx >= 0) b.drawPile.splice(idx, 1);
+      b.discardPile.push(id);
+      b.peekUsed = true;
+      document.getElementById('peekMask').classList.remove('show');
+      renderBattle(); toast('已弃「' + CARD_CONFIGS[id].name + '」');
+    };
+    box.appendChild(btn);
+  });
+  document.getElementById('peekMask').classList.add('show');
+}
+function openGuess(mode, v){
+  b.guessMode = mode; b.guessV = v || 0;
+  const box = document.getElementById('guessBtns');
+  box.innerHTML = '';
+  ['basic','hard','probe','comboProbe'].forEach(q => {
+    const btn = document.createElement('button');
+    const ico = document.createElement('img');
+    ico.src = 'assets/icon/q_' + q + '.png';
+    ico.alt = ''; ico.className = 'q-ico';
+    ico.onerror = () => ico.remove();
+    btn.appendChild(ico);
+    btn.appendChild(document.createTextNode(Q_INFO[q].label));
+    btn.onclick = () => {
+      b.declaredQ = q;
+      document.getElementById('guessMask').classList.remove('show');
+      toast('已宣告：' + Q_INFO[q].label);
+    };
+    box.appendChild(btn);
+  });
+  document.getElementById('guessSub').textContent =
+    mode === 'immune'
+      ? ('猜中免疫该题心态伤害' + (v ? '并额外疑虑 −' + v : '') + '；猜错无惩罚')
+      : ('猜中额外疑虑 −' + (v || 0) + '；猜错无惩罚');
+  document.getElementById('guessMask').classList.add('show');
+}
+
+function startPlayerTurn(){
+  b.phase = 'player'; b.turn++;
+  b.energy = b.maxEnergy + b.pendingEnergyBonus; b.pendingEnergyBonus = 0;
+  // 表达力 Lv3：每回合精力 +1（原来只首回合 +1；实测 3 点精力打不完多抽的牌，多抽等于白抽）
+  if(s.express >= 3) b.energy += 1;
+  // 每回合重置
+  b.playedInternThisTurn = false; b.showCostReduction = 0; b.skillCostTurn = 0;
+  b.allCostUp = 0; b.playedThisTurn = []; b.playedKeywords = {};
+  b.nextShowMulti = 1; b.diceMod = 0;
+  // 上回合遗留的展示牌加成
+  if(b.buffNextTurnShow){ b.buffShowValue += b.buffNextTurnShow; b.buffNextTurnShow = 0; }
+  // 抗压力 Lv3：每回合结束 +1 护盾（首回合开局不给，等价于上回合结算）
+  if(s.stressResist >= 3 && b.turn > 1) b.shield = Math.min(b.shieldCap, b.shield + 1);
+  if(b.regenShield && b.shield > 0) b.mind = Math.min(b.maxMind, b.mind + b.regenShield);
+  b.rerollUsed = false; b.peekUsed = false; b.mindCardPlayed = false; b.showPlayedThisTurn = false;
+  b.showDiscountCount = 0; b.outreachFired = false; b.skillFreeUsed = false; b.skillBonusThisTurn = 0; b.mindBackThisTurn = false;
+  // 沙漏「漏沙」：每 3 回合战斗精力 −1
+  if(hasSig('sandLeak') && b.turn % 3 === 0){ b.energy = Math.max(0, b.energy - 1); }
+  drawCards(handSize() + (b.pendingDrawBonus || 0)); b.pendingDrawBonus = 0;
+  // 投影仪「全场审视」：随机 1 张手牌 +1 费
+  b.srTarget = (hasSig('screenReview') && b.hand.length) ? b.hand[Math.floor(Math.random()*b.hand.length)] : null;
+  // 电话「信号差」：1/4 概率本回合禁用「反问」
+  b.askBanned = hasSig('badSignal') && Math.random() < 0.25;
+  prepareForecast();
+}
+
+function drawCards(n){
+  for(let i=0;i<n;i++){
+    if(b.drawPile.length === 0){
+      if(b.discardPile.length === 0) break;
+      b.drawPile = b.discardPile.splice(0); shuffle(b.drawPile);
+    }
+    const c = b.drawPile.pop(); if(c) b.hand.push(c);
   }
 }
 
-function getCardCost(id) {
-  let cost = CARD_CONFIGS[id].cost;
-  if (CARD_CONFIGS[id].type === 'show') cost -= state.showCostReduction;
+function getCardCost(id){
+  const cfg = CARD_CONFIGS[id];
+  let cost = cfg.cost;
+  // 专业力 Lv3 的降费改到 playCard 里按「本回合首张展示牌」结算（见 firstShowDiscount）
+  if(cfg.type === 'show'){ cost -= b.showCostReduction; }
+  else if(cfg.type === 'skill'){ cost -= (b.skillCostTurn + b.skillCostBattle); if(s.express >= 2) cost -= 1; }
+  cost += b.allCostUp;                                    // 电脑「蓝屏」
+  if(b.srTarget === id) cost += 1;                         // 投影仪「全场审视」
   return Math.max(0, cost);
 }
 
-function playCard(index) {
-  if (state.phase !== 'player') return;
-  const id = state.hand[index];
-  if (!id) return;
-  const cost = getCardCost(id);
-  if (state.energy < cost) { log('精力不足，无法打出「' + CARD_CONFIGS[id].name + '」'); return; }
-
-  state.energy -= cost;
-  state.hand.splice(index, 1);
-  if (id === 'intern') state.playedInternThisTurn = true;
-
-  for (const eff of CARD_CONFIGS[id].effects) applyEffect(eff, id);
-  state.discardPile.push(id);
-  log('打出「' + CARD_CONFIGS[id].name + '」');
-  checkEnd();
-  render();
+function cutDoubt(n){
+  if(n <= 0) return;
+  // 老G v5 建议1（顶流单回合削减上限）实测三档都不可行，已回滚：
+  // cap24 → 产品岗崩盘 36%（它削得慢，战斗拉长就挨打更多）；cap27 → 崩 20%；cap30 → 平衡但顶流仍 6.7 回合全胜。
+  // 根因：拉长战斗只惩罚打得慢的岗，技术岗照样削完，「顶流硬仗」用削减上限做不出来
+  const real = Math.min(n, b.doubt);
+  b.doubt = Math.max(0, b.doubt - n);
+  if(b.segLen) b.segCut = (b.segCut || 0) + real;
 }
 
-function applyEffect(eff, id) {
+function playCard(i){
+  if(b.phase !== 'player') return;
+  const id = b.hand[i]; if(id == null) return;
+  const doubtBefore = b.doubt;   // 音效/飘字用：本张牌实际削减量（含加成，非卡面值）
   const cfg = CARD_CONFIGS[id];
-  switch (eff.t) {
-    case 'reduceDoubt': {
+  if(b.askBanned && id === 'askBack'){ toast('电话信号差：本回合用不了「反问」', 'warn'); return; }
+  // 产品岗「群面控场」：群面环节（白板/投影仪/会议桌）本回合首张技能牌 0 费
+  // 真实产品面里群面淘汰 30-40%，考的是「能不能推动讨论进程、贡献有效观点」——对应「先手组织、把话讲出去」
+  const groupFree = (cfg.type === 'skill' && s.job === 'product' && isGroupInterview() && !b.skillFreeUsed);
+  const cost = getCardCost(id);
+  if(b.energy < (groupFree ? 0 : cost)) return;
+  // 专业力 Lv3：本回合前 2 张展示牌各 −1 费
+  // （试过拆给表达力，实测会把技术岗主修流打成 60% 归零，已回退）
+  let pay = cost;
+  if(groupFree){ pay = 0; b.skillFreeUsed = true; toast('群面控场：首张技能牌 0 费'); }
+  if(cfg.type === 'show' && s.skillPower >= 3 && b.showDiscountCount < SHOW_DISCOUNT_MAX && pay > 0){
+    pay -= 1; b.showDiscountCount++;
+  }
+  b.energy -= pay; b.hand.splice(i,1);
+  if(cfg.type === 'mind') b.mindCardPlayed = true;
+  if(cfg.type === 'show') b.showPlayedThisTurn = true;
+
+  // 出牌记录（招牌技 / 关键词 / 联动都要用）
+  b.playedThisTurn.push(id);
+  (cfg.keywords || []).forEach(k => {
+    b.playedKeywords[k] = (b.playedKeywords[k] || 0) + 1;
+    b.keywordsBattle[k] = (b.keywordsBattle[k] || 0) + 1;
+  });
+  if(cfg.type === 'skill') b.skillPlayedCount++;
+  // 产品岗「调研支撑」：本回合每打 1 张技能牌，后续展示牌额外 −1（最多 +3）
+  // 真实产品面的顺序就是「先调研/竞品分析，再收敛方案」——过牌本身不产生削减，必须能托住后面的方案
+  if(s.job === 'product' && cfg.type === 'skill'){
+    const before = b.skillBonusThisTurn || 0;
+    b.skillBonusThisTurn = Math.min(3, before + 1);
+    if(b.skillBonusThisTurn > before) toast('调研支撑：后续展示牌 −' + b.skillBonusThisTurn);
+  }
+  if(ENERGY_CARDS.indexOf(id) >= 0) b.energyCardCount++;
+  if(id === 'intern') b.playedInternThisTurn = true;
+
+  // 摄像头「全程监控」：同一张牌重复打出，削减逐次 -1
+  const repeat = b.cardPlayCount[id] || 0;
+  b.cardPlayCount[id] = repeat + 1;
+  // 摄像头「全程监控」：同一张牌重复打出，削减逐次 −1；封顶 −3，避免低削减卡组被吃穿到保底
+  const repeatPenalty = hasSig('fullMonitor') ? Math.min(repeat, 3) : 0;
+
+  const mul = (cfg.type === 'show') ? b.nextShowMulti : 1;
+  if(cfg.type === 'show') b.nextShowMulti = 1;
+
+  for(const eff of cfg.effects){
+    let e = eff;
+    if(eff.t === 'reduceDoubt'){
       let v = eff.v;
-      if (cfg.type === 'show') v += state.buffShowValue;
-      if (id === 'project' && state.playedInternThisTurn) v += 1;
-      state.doubt = Math.max(0, state.doubt - v);
+      if(cfg.type === 'show'){
+        v += b.buffShowValue + s.skillPower;
+        if(s.job === 'product' && b.skillBonusThisTurn) v += b.skillBonusThisTurn;
+        // 抗压力：护盾 ≥6 时展示牌额外 +1（Lv2）/ +2（Lv3）——把“堆盾”变成一条输出路线
+        if(b.shield >= 6){
+          if(s.stressResist >= 3) v += 2;
+          else if(s.stressResist >= 2) v += 1;
+        }
+        if(s.skillPower >= 2 && s.express >= 2) v += 1;
+        v -= b.spreadPenalty;
+        if(id === 'project' && b.playedInternThisTurn) v += 1;
+        v = Math.round(v * mul);
+        v -= repeatPenalty;
+        if(s.job === 'tech' && cfg.type === 'show'){
+          const showPlayed = b.playedThisTurn.filter(x => CARD_CONFIGS[x].type === 'show').length;
+          // 专业力 Lv2：同回合「第 2 张」展示牌额外 -1（弱化连击，给中期一个机制）
+          // 专业力 Lv3：升级为「第 2 张起每张」额外 -1（原硬核连击）
+          if(s.skillPower >= 3 && showPlayed >= 2) v += 1;
+          else if(s.skillPower >= 2 && showPlayed === 2) v += 1;
+          // 技术岗：一回合打满 3 张展示牌，回 1 心态（每回合 1 次）
+          // 补下限不补上限——实测技术岗下限 51、归零 6-10%，是五岗最容易连环崩的
+          if(showPlayed >= 3 && !b.mindBackThisTurn){
+            b.mindBackThisTurn = true;
+            b.mind = Math.min(b.maxMind, b.mind + 1);
+            toast('打得够密：心态 +1');
+          }
+        }
+        if(hasSig('wipeRewrite')) v -= 1;                 // 白板「擦掉重写」
+        v = Math.max(1, v);
+      }
+      cutDoubt(v);
+      continue;
+    }
+    applyEffect(e, id, cfg.type);
+  }
+  if(cfg.type === 'show') b.lastShowId = id;
+
+  b.discardPile.push(id);
+  // 老G P1-6：命中音按本张牌实际削减量分档 + 精确飘字 + 80ms 命中定格，三者同帧
+  const dealt = doubtBefore - b.doubt;
+  if(cfg.type === 'show' && dealt > 0){
+    playVfx('vfxHit'); hurtFoe(); floatDamage(dealt); hitFreeze();
+    sfx('event:/SFX/Battle/ShowHit', { damage: dealt, pan: 0.25 });
+  }
+  if(checkBattleEnd()) return;
+  renderBattle();
+}
+
+function applyEffect(eff, cardId, cardType){
+  switch(eff.t){
+    case 'reduceDoubt': cutDoubt(eff.v); break;
+    case 'gainShield': {
+      const before = b.shield;
+      b.shield = Math.min(b.shieldCap, b.shield + eff.v);
+      const gained = b.shield - before;
+      if(gained > 0) sfx('event:/SFX/Battle/ShieldGain', { amount: gained, pan: -0.15 });
       break;
     }
-    case 'gainShield': state.shield += eff.v; break;
-    case 'healMind': state.mind = Math.min(state.maxMind, state.mind + eff.v); break;
+    case 'healMind': b.mind = Math.min(b.maxMind, b.mind + eff.v); break;
     case 'drawCard': drawCards(eff.v); break;
-    case 'gainEnergy': state.pendingEnergyBonus += eff.v; break;
-    case 'reduceCost': state.showCostReduction += eff.v; break;
-    case 'buffShow': state.buffShowValue += eff.v; break;
+    case 'gainEnergy': b.pendingEnergyBonus += eff.v; break;   // 本回合立即到账由 renderBattle 前补
+    case 'reduceCost': b.showCostReduction += eff.v; break;
+    case 'buffShow': b.buffShowValue += eff.v; break;
+    /* ---- P1 新增 ---- */
+    case 'gainEnergyNext': b.pendingEnergyBonus += eff.v; break;
+    case 'gainEnergyNextIfShows': {
+      // 运营「拉新话术」：本回合展示牌达到 n 张才给下回合精力（把精力引擎和抽牌密度重新绑定）
+      // onceTurn：同回合最多触发一次，避免两张拉新叠加成无上限引擎
+      const shown = b.playedThisTurn.filter(x => CARD_CONFIGS[x].type === 'show').length;
+      if(eff.onceTurn && b.outreachFired) break;
+      if(shown >= eff.n){
+        b.pendingEnergyBonus += eff.v;
+        if(eff.onceTurn) b.outreachFired = true;
+      }
+      break;
+    }
+    case 'reduceSkillCost':
+      if(eff.scope === 'turn') b.skillCostTurn += eff.v; else b.skillCostBattle += eff.v; break;
+    case 'peekDeck': {
+      const top = b.drawPile.slice(-eff.v).reverse().map(x => CARD_CONFIGS[x].name).join('、') || '（空）';
+      toast('牌库顶：' + top);
+      break;
+    }
+    case 'copyShow': {
+      // 防护：复制“竞品分析”自己会无限递归（实测爆栈），且复制链最多一层
+      if(b.copying) break;
+      if(b.lastShowId && CARD_CONFIGS[b.lastShowId] && b.lastShowId !== cardId){
+        const src = CARD_CONFIGS[b.lastShowId];
+        toast('复制了「' + src.name + '」的效果');
+        b.copying = true;
+        src.effects.forEach(e => {
+          if(e.t === 'reduceDoubt') cutDoubt(e.v);
+          else if(e.t !== 'copyShow') applyEffect(e, b.lastShowId, src.type);
+        });
+        b.copying = false;
+      } else toast('本场还没出过展示牌，无效果可复制');
+      break;
+    }
+    case 'guess': openGuess(eff.mode, eff.v); break;
+    case 'scaleByGuess': cutDoubt((b.guessHits || 0) * eff.v); break;
+    case 'bonusIfGuess': if((b.guessHits || 0) >= eff.n) cutDoubt(eff.v); break;
+    case 'reduceDice': b.diceMod -= eff.v; break;
+    case 'rerollDice': b.rerollsLeft += eff.v; break;
+    case 'extraReroll': b.rerollsLeft += eff.v; break;
+    /* ---- P2 简化实现 ---- */
+    case 'bonusIfKeyword': if(b.keywordsBattle[eff.kw]) cutDoubt(eff.v); break;
+    case 'buffNextShowMulti': b.nextShowMulti = Math.max(b.nextShowMulti, eff.v); break;
+    case 'scaleBySkillPlayed': cutDoubt(b.skillPlayedCount * eff.v); break;
+    case 'scaleByShield': cutDoubt(Math.floor(b.shield / eff.v)); break;
+    case 'scaleByEnergyCard': cutDoubt(b.energyCardCount * eff.v); break;
+    case 'bonusIfEnergyCards': if(b.energyCardCount >= eff.n) cutDoubt(eff.v); break;
+    case 'raiseShieldCap': b.shieldCap += eff.v; break;
+    case 'regenIfShield': b.regenShield += eff.v; break;
+    case 'buffNextTurnShow': b.buffNextTurnShow += eff.v; break;
+    case 'discardAndDraw': {
+      b.discardPile.push(...b.hand); b.hand = [];
+      drawCards(eff.v);
+      break;
+    }
   }
 }
 
-function endTurn() {
-  if (state.phase !== 'player') return;
-  state.discardPile.push(...state.hand);
-  state.hand = [];
+function endTurn(){
+  if(b.phase !== 'player') return;
+  // 回合上限：第 12 回合结束仍未削完 → 名额招满（复用 timeout 结算）
+  if(b.turn >= TURN_LIMIT){
+    b.phase = 'timeout';
+    handleBattleEnd();
+    return;
+  }
+  // 本回合削减量（摄像头「红灯警告」判定用）
+  const cutThisTurn = Math.max(0, b.turnStartDoubt != null ? (b.turnStartDoubt - b.doubt) : 0);
+  b.noCutStreak = cutThisTurn > 0 ? 0 : (b.noCutStreak + 1);
+  // 办公椅「坐不稳」：本回合未打心态牌 → 心态 -1
+  if(hasSig('wobble') && !b.mindCardPlayed){
+    damageMind(1); toast('办公椅坐不稳：本回合没打心态牌，心态 -1', 'warn');
+  }
+  // 设计岗「厚积薄发」：每回合结束按当前护盾转成疑虑削减（不消耗护盾）
+  // 抗压 Lv1 起就有保底 1 点（前中期也不至于毫无输出），Lv3 转化率再翻倍
+  if(s.job === 'design' && s.stressResist >= 1 && b.shield > 0 && b.showPlayedThisTurn){
+    const rate = s.stressResist >= 3 ? SHIELD_TO_DOUBT : SHIELD_TO_DOUBT * 0.6;
+    // 每回合转化上限 4 点：护盾堆到 30 时原来白拿 -9，等于一条不吃精力/手牌的输出线（老G v2 P0-B）
+    const conv = Math.max(1, Math.min(4, Math.floor(b.shield * rate)));
+    cutDoubt(conv);
+    sfx('event:/SFX/Battle/PassiveCut', { damage: conv, pan: 0.25 });
+    b.lastBuildup = conv;
+    toast('厚积薄发：护盾 ' + b.shield + ' → 疑虑 -' + conv);
+    if(b.doubt <= 0){ b.phase = 'won'; handleBattleEnd(); return; }
+  }
+  // 打卡机「整点打卡」：每 3 回合须打 ≥1 张展示牌，否则心态 -2
+  if(hasSig('punch') && b.turn % 3 === 0 && !b.showPlayedThisTurn){
+    damageMind(2); toast('打卡机：本回合没打卡（展示牌），心态 -2', 'warn');
+  }
+  // 饮水机「闲聊套话」：回合结束还剩战斗精力 → 疑虑 +1
+  if(hasSig('chitchat') && b.energy > 0){
+    b.doubt += 1; toast('饮水机闲聊：还剩 ' + b.energy + ' 精力没用，疑虑 +1', 'warn');
+  }
+  // 红笔「扣分本」：本回合 0 削减记 1 笔，满 3 笔信心 -1（每局最多 1 次）
+  if(hasSig('markBook') && cutThisTurn === 0 && !(s.penaltyUsed && s.penaltyUsed.markBook)){
+    b.markPen = (b.markPen || 0) + 1;
+    if(b.markPen >= 3){
+      s.penaltyUsed = s.penaltyUsed || {};
+      s.penaltyUsed.markBook = true;
+      s.confidence = Math.max(0, s.confidence - 1);
+      log('红笔记满 3 笔，信心 -1', 'enemy');
+      toast('红笔记满 3 笔：信心 -1', 'warn');
+    } else {
+      toast('红笔记了 ' + b.markPen + ' 笔（满 3 笔信心 -1）', 'warn');
+    }
+  }
+  // 时钟「催场」：每 3 回合心态 -1
+  if(hasSig('urge') && b.turn % 3 === 0){
+    damageMind(1); toast('时钟催场：拖太久了，心态 -1', 'warn');
+  }
+  if(b.mind <= 0){ b.phase = 'lost'; handleBattleEnd(); return; }
+
+  // 顶流「分段评审」（核心规则验证版）：疑虑分 3 段，每段换一位面试官。
+  // 为什么这样不惩罚慢岗：转段次数固定 2 次，与打了几回合无关；每次转段给精力补偿，
+  // 慢岗靠补偿继续输出，不会像「削减上限」那样被按回合数反复罚
+  if(b.segLen && b.segCut >= b.segLen && b.doubt > 0){
+    b.segCut -= b.segLen;
+    b.phaseSeg++;
+    b.doubt += 10;
+    damageMind(1);
+    b.pendingDrawBonus = (b.pendingDrawBonus || 0) + 2;   // 换人后重新准备：下回合多抽 2 张
+    toast('第 ' + (b.phaseSeg + 1) + ' 轮面试官换人：疑虑 +10，心态 -1，下回合多抽 2 张');
+    if(b.mind <= 0){ b.phase = 'lost'; handleBattleEnd(); return; }
+  }
+
+  // 限时面试：每回合结束招聘进度额外 +1，招满即错过
+  if(b.limited){
+    const lc = s.applied.find(c => c.id === b.companyId);
+    if(lc){
+      lc.hireProgress = Math.min(HIRE_THRESHOLD, lc.hireProgress + 1);
+      b.limitHire = lc.hireProgress;
+      if(lc.hireProgress >= HIRE_THRESHOLD){
+        b.phase = 'timeout';
+        handleBattleEnd();
+        return;
+      }
+    }
+  }
+  b.discardPile.push(...b.hand); b.hand = [];
   enemyTurn();
-  render();
 }
 
-function enemyTurn() {
-  state.phase = 'enemy';
-  const roll = 1 + Math.floor(Math.random() * 6);
-  if (roll <= 3) { state.lastEnemyAction = '面试官出基础题：心态 -1'; damageMind(1); }
-  else if (roll <= 5) { state.lastEnemyAction = '面试官出难题：心态 -2'; damageMind(2); }
-  else { state.lastEnemyAction = '面试官追问：疑虑 +1，心态 -1'; state.doubt += 1; damageMind(1); }
-  log(state.lastEnemyAction, 'enemy');
-  checkEnd();
-  if (state.phase === 'enemy') startPlayerTurn();
+function rollDice(){
+  let r = 1 + Math.floor(Math.random()*6) + b.diceMod;
+  return Math.max(1, Math.min(6, r));
 }
 
-function damageMind(v) {
-  if (state.shield > 0) {
-    const absorbed = Math.min(state.shield, v);
-    state.shield -= absorbed; v -= absorbed;
+function enemyTurn(){
+  b.phase = 'enemy';
+  const cfg = COMPANY_CONFIGS[b.companyId];
+  const acts = [];
+
+  // 出题数量：会议桌「多面试官」每回合 2 题；打印机「批量打印」每 3 回合 2 题
+  let qCount = hasSig('multiPanel') ? 2 : ((hasSig('batchPrint') && b.turn % 3 === 0) ? 2 : 1);
+  b.turnStartDoubt = b.doubt;
+
+  for(let qi = 0; qi < qCount; qi++){
+    let roll = (qi === 0 && b.upcomingRoll != null) ? b.upcomingRoll : baseRoll(qi);
+    // 数据岗「数据直觉」：预判是在回合开始时算的，出题在回合结束时结算，
+    // 中间 noCutStreak / 疑虑比例会变（红灯、两阶段），若再算一次就会「看到 A 实际出 B」。
+    // 因此首题直接用预判值，保证「看到的提示 = 实际出的题」。
+    let q = (qi === 0 && b.upcomingQ != null) ? b.upcomingQ : resolveQuestion(roll);
+
+    // 猜题判定（只判第一题）
+    let immuneThis = false;
+    if(qi === 0 && b.declaredQ){
+      if(q === b.declaredQ){
+        b.guessHits = (b.guessHits || 0) + 1;
+        sfx('event:/SFX/Battle/GuessHit');
+        const bits = [];
+        if(b.guessMode === 'immune'){
+          immuneThis = true; bits.push('免疫伤害');
+          if(b.guessV){ cutDoubt(b.guessV); bits.push('疑虑 −' + b.guessV); }
+        } else if(b.guessMode === 'bonus' && b.guessV){
+          cutDoubt(b.guessV); bits.push('疑虑 −' + b.guessV);
+        }
+        acts.push('猜中「' + Q_INFO[q].label + '」' + (bits.length ? '，' + bits.join('、') : ''));
+      } else {
+        acts.push('猜错（实为「' + Q_INFO[q].label + '」）');
+      }
+      b.declaredQ = null; b.guessMode = null; b.guessV = 0;
+    }
+
+    let dmg = 0, addDoubt = 0, label = '';
+    switch(q){
+      case 'basic':      dmg = 1; label = '基础题'; break;
+      case 'hard':       dmg = 2; label = '难题'; break;
+      case 'probe':      dmg = 1; addDoubt = 1; label = '追问'; break;
+      case 'comboProbe': dmg = 1; addDoubt = 2; label = '连环追问'; break;
+    }
+    // 打印机「叠印」：同回合第 2 题心态伤害 +1
+    if(qi > 0 && hasSig('overprint')){ dmg += 1; label += '（叠印 +1）'; }
+    // 拖延惩罚：每 DAMAGE_RAMP_EVERY 回合，出题伤害 +1（越拖越痛）
+    const ramp = Math.floor((b.turn - 1) / DAMAGE_RAMP_EVERY);
+    if(immuneThis) dmg = 0;
+    else if(dmg > 0){
+      dmg = Math.max(1, Math.round(dmg * TIER_DMG_MUL[cfg.tier])) + ramp;
+      if(ramp > 0) label += '（拖延 +' + ramp + '）';
+    }
+    sfx('event:/SFX/Battle/Question', { type: q, pan: 0.25 });
+    damageMind(dmg);
+    b.doubt += addDoubt;
+    let txt = label + '：心态 -' + dmg + (addDoubt ? '，疑虑 +' + addDoubt : '');
+    acts.push(txt);
+    if(b.mind <= 0 || b.doubt <= 0) break;
   }
-  state.mind = Math.max(0, state.mind - v);
+
+  // 电脑「压力面试」：每 3 回合疑虑 +1
+  if(hasSig('pressureInterview') && b.turn % 3 === 0){
+    b.doubt += 1; acts.push('压力面试：疑虑 +1');
+  }
+  // 电脑「蓝屏」：每 5 回合，下回合全场卡牌 +1 费
+  if(hasSig('blueScreen') && b.turn % 5 === 0){
+    b.allCostUp = 1; acts.push('蓝屏：下回合全场卡牌 +1 费');
+  }
+  b.lastEnemyAction = acts.join('　');
+  playVfx('vfxBubble');
+  if(b.doubt <= 0){ b.phase='won'; handleBattleEnd(); return; }
+  if(b.mind <= 0){ b.phase='lost'; handleBattleEnd(); return; }
+  startPlayerTurn(); renderBattle();
 }
 
-function checkEnd() {
-  if (state.doubt <= 0) state.phase = 'won';
-  else if (state.mind <= 0) state.phase = 'lost';
+function rollQuestion(roll, tier){
+  switch(tier){
+    case 'small': return roll <= 4 ? 'basic' : 'hard';
+    case 'mid':   return roll <= 3 ? 'basic' : (roll <= 5 ? 'hard' : 'probe');
+    case 'big':   return roll <= 2 ? 'basic' : (roll <= 4 ? 'hard' : 'probe');
+    default:      return roll <= 2 ? 'hard' : (roll <= 5 ? 'probe' : 'comboProbe');
+  }
+}
+function damageMind(v){
+  const incoming = v;
+  // 老G v4 不足2：单次护盾吸收上限 3 点，超出穿透。
+  // 原设计护盾无限吸收，设计岗首场 12→12 零伤；上限 3 后小厂 -1/-2 仍能挡，顶流 -5 会真实掉 2 点
+  if(b.shield > 0){ const a = Math.min(b.shield, v); b.shield -= a; v -= a; }
+  b.mind = Math.max(0, b.mind - v);
+  // 全吸收与漏伤要能分辨（老G P1-6）
+  if(incoming > 0) sfx('event:/SFX/Battle/MindHit', { absorbed: v === 0, pan: -0.15 });
+}
+function checkBattleEnd(){
+  if(b.doubt <= 0){ b.phase='won'; handleBattleEnd(); return true; }
+  if(b.mind <= 0){ b.phase='lost'; handleBattleEnd(); return true; }
+  return false;
+}
+// ===== 飘字 + 命中定格（老G P1-6：文字与声音同帧，不改游戏状态）=====
+function sfx(id, p){ try{ Sfx.play(id, p); }catch(e){} }   // 音效永远不打断游戏逻辑
+function floatDamage(n){
+  const box = document.getElementById('dmgFloats');
+  if(!box || n <= 0) return;
+  if(box.children.length >= 12) box.removeChild(box.firstChild);   // 上限 12，防止模拟器连打堆积
+  const lv = n >= 7 ? 3 : (n >= 4 ? 2 : 1);
+  const el = document.createElement('div');
+  el.className = 'dmg-float lv' + lv;
+  el.textContent = '-' + n;
+  el.style.left = (47 + Math.random()*6) + '%';
+  box.appendChild(el);
+  void el.offsetWidth;
+  el.classList.add('play');
+  setTimeout(() => { if(el.parentNode) el.parentNode.removeChild(el); }, 720);
+}
+function hitFreeze(){
+  const hand = document.getElementById('bHand');
+  if(!hand) return;
+  hand.style.pointerEvents = 'none';
+  setTimeout(() => { hand.style.pointerEvents = ''; }, 80);
+}
+
+// ===== VFX 触发 =====
+function playVfx(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.classList.remove('play');
+  void el.offsetWidth;
+  el.classList.add('play');
+}
+function playConfetti(){
+  const layer = document.getElementById('vfxLayer');
+  if(!layer) return;
+  for(let i=0;i<12;i++){
+    const c = document.createElement('img');
+    c.src = 'assets/vfx_confetti.png';
+    c.className = 'vfx-confetti';
+    c.style.left = (38 + Math.random()*24) + '%';
+    c.style.top = '36%';
+    c.style.setProperty('--dx', (Math.random()*180 - 90) + 'px');
+    c.style.setProperty('--dy', (Math.random()*150 + 60) + 'px');
+    c.style.setProperty('--rot', (Math.random()*360 - 180) + 'deg');
+    layer.appendChild(c);
+    void c.offsetWidth;
+    c.classList.add('play');
+    setTimeout(() => c.remove(), 900);
+  }
+}
+function endInterview(){
+  if(b.phase !== 'player') return;
+  if(hasSig('finalStamp')){ toast('公章「一锤定音」：本场无法止损', 'warn'); return; }
+  b.phase = 'retreated'; handleBattleEnd();
+}
+function handleBattleEnd(){
+  const idx = s.applied.findIndex(c => c.id === b.companyId);
+  const company = s.applied[idx];
+  // 设计岗「厚积薄发」已改为每回合持续转化（见 endTurn 的 SHIELD_TO_DOUBT），
+  // 结算时不再一次性转 50%，避免重复计算。
+  // 碎纸机「绞碎」：心态归 0 时额外信心 -1（每局同类惩罚最多 1 次）
+  if(b.phase === 'lost' && hasSig('shred') && !(s.penaltyUsed && s.penaltyUsed.shred)){
+    s.penaltyUsed = s.penaltyUsed || {};
+    s.penaltyUsed.shred = true;
+    s.confidence = Math.max(0, s.confidence - 1);
+    log('碎纸机把简历绞了，信心 -1', 'enemy');
+  }
+  const won = b.phase === 'won', lost = b.phase === 'lost', timeout = b.phase === 'timeout';
+  const cfg = COMPANY_CONFIGS[b.companyId];
+  company.doubt = b.doubt;
+  if(b.doubt < b.startDoubt) company.strike++; else company.strike = 0;
+  let logMsg, logCls = '';
+  if(won){
+    s.applied.splice(idx,1); s.offers.push(company);
+    s.totalOfferScore += cfg.offerScore; company.strike = 0;
+    s.confidence = Math.min(MAX_CONFIDENCE, s.confidence + 1);   // 老G P1-5：拿 offer 回 1 信心
+    logMsg = ' 拿下「' + cfg.name + '」offer！（+' + cfg.offerScore + ' 分）'; logCls = 'win';
+    // 合同「违约金」：录用后信心 -1（每局最多 1 次）
+    if(hasSig('penalty') && !(s.penaltyUsed && s.penaltyUsed.penalty)){
+      s.penaltyUsed = s.penaltyUsed || {};
+      s.penaltyUsed.contract = true;
+      s.penaltyUsed.penalty = true;
+      s.confidence = Math.max(0, s.confidence - 1);
+      logMsg += '，但合同违约金：信心 -1';
+    }
+    playVfx('vfxSeal'); playConfetti();
+    sfx('event:/SFX/Reward/Hire');
+  } else if(timeout){
+    // 限时面试超时：招聘名额满了，这条线作废
+    s.applied.splice(idx,1);
+    // 修：这里原来存公司名，而补录逻辑把它当 id 用（COMPANY_CONFIGS[name].unlockDay → 崩溃）
+    if(s.graveyard) s.graveyard.push(b.companyId);
+    s.confidence = Math.max(0, s.confidence - 1);
+    logMsg = '「' + cfg.name + '」名额招满了，限时面试错过，信心 -1'; logCls = 'enemy';
+    sfx('event:/SFX/Battle/InterviewFail', { severity: 0.6 });
+  } else if(lost){
+    // 老G v5 建议4：每季第一次战斗失败免扣信心（容错层）。诊断显示崩盘是「偶发战斗失败→3点信心连环掉光」，
+    // 免第一次能打断这条链，且只免一次不会让信心更空转
+    if(!s.confLossUsed){
+      s.confLossUsed = true;
+      logMsg = '「' + cfg.name + '」面试崩了，但稳住了心态，这次没掉信心'; logCls = 'enemy';
+    } else if(cfg.tier === 'top'){
+      // 顶流是「挑战」，输了只是这次机会没了（5 分飞了），不掉信心 ——
+      // 否则分段评审让顶流变难后，产品岗会被反复扣光（实测 32% 崩盘）
+      // 顶流失败不清线：company.doubt 已在函数开头存了剩余疑虑、strike 已递增 → 可以再打一次
+      // 另外把招聘进度往回退 5：顶流 hireSpeed 6-7，15 点只活 2-3 天，不给缓冲就根本来不及重打
+      // （老G v6 A-1 的「保留进度」在代码层早已实现，真正的窄口是存活时间）
+      company.hireProgress = Math.max(company.startHire || 0, company.hireProgress - 5);
+      logMsg = '「' + cfg.name + '」终面没过，进度保留（疑虑剩 ' + company.doubt + '），招聘也缓了一缓，还能再投'; logCls = 'enemy';
+    } else {
+      s.confidence--;
+      logMsg = '「' + cfg.name + '」面试心态崩了，信心 -1'; logCls = 'enemy';
+    }
+    sfx('event:/SFX/Battle/InterviewFail', { severity: 1 });
+  } else {
+    logMsg = '结束面试，「' + cfg.name + '」疑虑剩 ' + company.doubt + (company.strike > 0 ? '（连击 ' + company.strike + '）' : '');
+    if(b.phase === 'retreated') sfx('event:/SFX/Battle/InterviewFail', { severity: 0 });
+  }
+  s.exp += (won ? EXP_WIN : EXP_LOSS); settleExp();   // 经验来源参数化，便于调参
+  const delay = won ? 1500 : 0;
+  setTimeout(() => {
+    b = null;
+    document.getElementById('battleMask').style.display = 'none';
+    log(logMsg, logCls);
+    checkSeasonEnd(); render();
+  }, delay);
+}
+
+// ============ 屏幕打开 / 关闭（书桌物件入口） ============
+const SCREEN_TITLE = { today:'今日待办', market:'招聘市场', interview:'已投公司' };
+function openScreen(name){
+  sfx('event:/SFX/UI/PageFlip');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('screenTitle').textContent = SCREEN_TITLE[name] || '';
+  document.getElementById('screenOverlay').classList.add('show');
+  document.body.classList.add('screen-open');
+}
+function closeScreen(){
+  sfx('event:/SFX/UI/PageFlip');
+  document.getElementById('screenOverlay').classList.remove('show');
+  document.body.classList.remove('screen-open');
 }
 
 // ============ 渲染 ============
-const logBox = document.getElementById('log');
-function log(msg, cls) {
-  const d = document.createElement('span');
-  d.className = 'item ' + (cls || '');
-  d.textContent = ' · ' + msg;
-  logBox.appendChild(d);
-  logBox.scrollTop = logBox.scrollHeight;
+function render(){
+  document.getElementById('dayTitle').textContent = '秋招第 ' + (MAX_DAY - s.day + 1) + ' 天';
+  document.getElementById('moodVal').textContent = '容错 ' + s.confidence + ' 次 · ' + moodText();
+  const mbEl = document.getElementById('modBadge');
+  if(mbEl && s.mod){
+    mbEl.textContent = s.mod.icon + ' ' + s.mod.name;
+    mbEl.title = s.mod.desc;
+    mbEl.className = 'mod-badge' + (s.mod.id === 'winter' || s.mod.id === 'grind' ? ' hard'
+                                  : (s.mod.id === 'boom' ? ' easy' : ''));
+  }
+  renderEnergy();
+  const mb = document.getElementById('marketBadge');
+  mb.textContent = s.market.length; mb.dataset.zero = s.market.length ? '0' : '1'; mb.classList.toggle('zero', s.market.length === 0);
+  const slm = document.getElementById('slMarket');
+  if (slm) {
+    // 原来硬编码 slice(0,3)，扩招年（市场 4 家）只显示 3 家，与右上角「招聘中 4 家」打架。
+    // 改成跟随 marketSize()：扩招 4 行、缩招 2 行；真超出时补一行「等 N 家」
+    const shown = s.market.slice(0, marketSize());
+    const moreN = s.market.length - shown.length;
+    slm.innerHTML = (shown.map(c => {
+      const cf = COMPANY_CONFIGS[c.id];
+      return '<div class="sl-row"><span class="n">' + cf.name + '</span><span class="m">+' + cf.offerScore +
+             ' · ' + c.deadline + '天</span></div>';
+    }).join('') + (moreN > 0 ? '<div class="sl-row more"><span class="n">…等 ' + moreN + ' 家（点开看全部）</span></div>' : ''))
+      || '<div class="sl-row"><span class="n">暂无在招</span></div>';
+  }
+  const ib = document.getElementById('interviewBadge');
+  ib.textContent = s.applied.length; ib.dataset.zero = s.applied.length ? '0' : '1'; ib.classList.toggle('zero', s.applied.length === 0);
+  document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' 天';
+  document.getElementById('deskDeck').textContent = '卡组 ' + s.resumeDeck.length + ' 张';
+  document.getElementById('hudScore').textContent = s.totalOfferScore;
+  document.getElementById('pendingWrap').style.display = s.pendingUpgrade > 0 ? 'block' : 'none';
+  document.getElementById('pendingVal').textContent = s.pendingUpgrade;
+  document.getElementById('focusTag').textContent = s.focus === 1 ? '刷面经已蓄力：下一场面试削疑虑 +2' : '';
+
+  const mh = document.getElementById('marketHint');
+  if(mh){
+    const nextFree = s.job === 'ops' && (((s.applyParity || 0) + 1) % 2 === 0);
+    mh.textContent = nextFree ? '人脉免单 · 下一单免精力' : '点公司投递 · 1 精力';
+  }
+  renderStatLine();
+  renderTodo();
+  renderMarket();
+  renderApplied();
+  renderOffers();
+
+  document.getElementById('btnEndDay').disabled = s.phase !== 'playing';
+
+  if(s.phase === 'won') showResult(true);
+  else if(s.phase === 'lost') showResult(false);
 }
 
-function render() {
-  document.getElementById('mindVal').textContent = state.mind + '/' + state.maxMind;
-  document.getElementById('shieldVal').textContent = '护盾 ' + state.shield;
-  document.getElementById('energyVal').textContent = state.energy;
-  document.getElementById('doubtVal').textContent = state.doubt;
-  document.getElementById('doubtBar').style.width = Math.max(0, state.doubt / ENEMY_DOUBT * 100) + '%';
-  document.getElementById('endTurn').disabled = state.phase !== 'player';
+function moodText(){
+  // 按剩余比例分档，不要硬编码 5/4/3——信心上限调整后（现为 3）硬编码会让开局就显示"开始焦虑"
+  const r = s.confidence / MAX_CONFIDENCE;
+  if(r >= 1) return '心态尚稳';
+  if(r >= 0.66) return '有点紧张';
+  if(r >= 0.3) return '开始焦虑';
+  if(r > 0) return '压力很大';
+  return '快崩了';
+}
 
-  const handBox = document.getElementById('hand');
-  handBox.innerHTML = '';
-  state.hand.forEach((id, i) => {
-    const cfg = CARD_CONFIGS[id];
-    const cost = getCardCost(id);
-    const cheap = cost < cfg.cost;
+function renderEnergy(){
+  const box = document.getElementById('energyDots');
+  box.innerHTML = '';
+  const cap = (typeof energyCap === 'function') ? energyCap() : MAX_ENERGY;
+  for(let i=0;i<cap;i++){
+    const dot = document.createElement('span');
+    dot.className = 'dot' + (i < s.energy ? ' on' : '');
+    box.appendChild(dot);
+  }
+}
+
+function renderStatLine(){
+  const el = document.getElementById('statLine');
+  const canUp = s.pendingUpgrade > 0;
+  const parts = [
+    { key:'skillPower',   name:'专业力' },
+    { key:'stressResist', name:'抗压' },
+    { key:'express',      name:'表达' },
+  ];
+  el.innerHTML = parts.map(p => {
+    const up = canUp && s[p.key] < MAX_STAT;
+    return '<span class="stat-seg' + (up ? ' up' : '') + '" data-key="' + p.key + '">' + p.name + s[p.key] + '</span>';
+  }).join('<span class="stat-sep"> · </span>');
+  if(canUp){
+    el.querySelectorAll('.stat-seg.up').forEach(seg => {
+      seg.onclick = () => upgradeStat(seg.dataset.key);
+    });
+  }
+}
+
+function renderTodo(){
+  const box = document.getElementById('todoList');
+  box.innerHTML = '';
+  const todos = [
+    { id:'draw',  name:'攒经历', desc:'三选一加卡组 · ' + draftCost() + ' 精力', color:'yellow', cost:draftCost() },
+    { id:'focus', name:'刷面经', desc:'下场面试 疑虑 +2 · ' + PREPARE_COST + ' 精力', color:'blue', cost:PREPARE_COST },
+    { id:'grind', name:'刷题',   desc:'经验 +1 · ' + PREPARE_COST + ' 精力', color:'green', cost:PREPARE_COST },
+  ];
+  todos.forEach(t => {
+    const disabled = s.energy < t.cost || s.phase !== 'playing';
     const el = document.createElement('div');
-    el.className = 'card ' + cfg.type + (state.energy < cost ? ' disabled' : '');
+    el.className = 'memo ' + t.color + (disabled ? ' disabled' : '');
+    el.innerHTML = '<div class="memo-name">' + t.name + '</div><div class="memo-desc">' + t.desc + '</div>';
+    if(!disabled) el.onclick = () => prepare(t.id);
+    box.appendChild(el);
+  });
+}
+
+function renderMarket(){
+  const box = document.getElementById('market');
+  box.innerHTML = '';
+  if(s.market.length === 0){
+    const day = currentDay();
+    const pend = s.deckPool.map(id => COMPANY_CONFIGS[id].unlockDay || 1).filter(d => d > day);
+    const nextD = pend.length ? Math.min.apply(null, pend) : null;
+    box.innerHTML = '<div class="market-empty">' +
+      (nextD != null
+        ? '这批招满了。第 ' + nextD + ' 天有新公司放出（还有 ' + pend.length + ' 家待放）。'
+        : '本轮公司都投完了，等赛季结算吧。') +
+      '</div>';
+    return;
+  }
+  s.market.forEach((c, i) => {
+    const cfg = COMPANY_CONFIGS[c.id];
+    const cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));  // 1 格 ≈ 18 疑虑
+    let anger = '';
+    for (let k = 0; k < cells; k++) anger += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
+    const hot = c.deadline <= 1;
+    const el = document.createElement('div');
+    el.className = 'poster ' + cfg.tier + (cfg.limited ? ' limited' : '');
     el.innerHTML =
-      '<div class="cost ' + (cheap ? 'cheap' : '') + '">' + cost + '</div>' +
-      '<div class="cname">' + cfg.name + '</div>' +
-      '<div class="ctag">' + TYPE_TAG[cfg.type] + '牌</div>' +
-      '<div class="cdesc">' + cfg.desc + '</div>';
-    el.onclick = () => playCard(i);
+      '<div class="p-tier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</div>' +
+      '<div class="p-name">' + cfg.name + '</div>' +
+      (cfg.limited ? '<div class="p-limit">倒计时关卡 · 每回合名额 +1，已招 ' + cfg.startHire + '/' + HIRE_THRESHOLD + '</div>' : '') +
+      '<div class="p-mech">面试官 · ' + INTERVIEWER_CONFIGS[c.interviewer].name + '（' + INTERVIEWER_CONFIGS[c.interviewer].signature.map(x => SIG_NAME[x.id]).join('/') + '）</div>' +
+      '<div class="p-row"><span class="p-coin"><i></i>offer +' + cfg.offerScore + '</span>' +
+        '<span class="anger">' + anger + '</span>' +
+        '<span class="p-hire">招 +' + cfg.hireSpeed + '/天</span></div>' +
+      '<div class="p-stamp' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</div>';
+    el.onclick = () => apply(i);
+    box.appendChild(el);
+  });
+}
+
+function renderApplied(){
+  const box = document.getElementById('applied');
+  box.innerHTML = '';
+  if(s.applied.length === 0){ box.innerHTML = '<div class="applied-empty">还没投公司，去「市场」投一家。</div>'; return; }
+  s.applied.forEach((c, i) => {
+    const cfg = COMPANY_CONFIGS[c.id];
+    const mePct = Math.max(0, Math.min(1, 1 - c.doubt / cfg.doubt));
+    const hrPct = Math.max(0, Math.min(1, c.hireProgress / HIRE_THRESHOLD));
+    const low = s.energy < interviewCost();
+    const el = document.createElement('div');
+    el.className = 'race';
+    el.innerHTML =
+      '<div class="race-head"><span class="race-name">' + cfg.name + '</span>' +
+        '<span class="p-tier" style="position:static;transform:rotate(4deg)">' + TIER_NAME[cfg.tier] + '</span>' +
+        (c.strike > 0 ? '<span class="strike-tag">连击 ' + c.strike + '</span>' : '') +
+        (hrPct >= 0.6 ? '<span class="race-warn">快招满了</span>' : '') +
+        '<button class="race-go" ' + (low ? 'disabled' : '') + '>去面试 →</button></div>' +
+      '<div class="lane rec"><span class="lane-tag">我</span>' +
+        '<span class="runner me" style="left:calc(30px + (100% - 66px) * ' + mePct.toFixed(3) + ')">削</span>' +
+        '<span class="lane-num">已削 ' + (cfg.doubt - c.doubt) + '</span></div>' +
+      '<div class="lane fin"><span class="lane-tag">司</span>' +
+        '<span class="runner hr" style="left:calc(30px + (100% - 66px) * ' + hrPct.toFixed(3) + ')">招</span>' +
+        '<span class="lane-num">' + c.hireProgress + '/' + HIRE_THRESHOLD + '</span></div>';
+    el.querySelector('.race-go').onclick = () => startInterview(i);
+    box.appendChild(el);
+  });
+}
+
+function renderOffers(){
+  const box = document.getElementById('offerBox');
+  if(s.offers.length === 0){ box.innerHTML = '<div class="offer-empty">还没有 offer，先把一家的疑虑削到 0。</div>'; return; }
+  let html = '';
+  s.offers.forEach(o => {
+    const cfg = COMPANY_CONFIGS[o.id];
+    html += '<div class="offer-note"><div class="o-name">' + cfg.name +
+            '</div><div class="stamp-plus">+' + cfg.offerScore + '</div></div>';
+  });
+  html += '<div id="offerTotal">总分：' + s.totalOfferScore + ' 分</div>';
+  box.innerHTML = html;
+}
+
+function hurtFoe(){
+  const el = document.getElementById('bAvatar');
+  if(!el) return;
+  el.classList.remove('hurt');
+  void el.offsetWidth;
+  el.classList.add('hurt');
+  setTimeout(() => el.classList.remove('hurt'), 380);
+}
+
+function renderBattle(){
+  const cfg = COMPANY_CONFIGS[b.companyId];
+  const foeEl = document.getElementById('bAvatar');
+  foeEl.onerror = () => { foeEl.onerror = null; foeEl.src = FOE_FALLBACK[b.interviewer] || FOE_IMG.archive; };
+  foeEl.src = FOE_IMG[b.interviewer] || FOE_IMG.archive;
+  document.getElementById('bName').textContent = cfg.name + ' · ' + TIER_NAME[cfg.tier];
+  const ivCfg = INTERVIEWER_CONFIGS[b.interviewer] || { name:'面试官', signature:[] };
+  document.getElementById('bMech').textContent = ivCfg.name + ' · ' + sigNames();
+  document.getElementById('bDoubtBar').style.width = (b.startDoubt > 0 ? Math.max(0, b.doubt / b.startDoubt * 100) : 0) + '%';
+  document.getElementById('bDoubtText').textContent = hasSig('sealed')
+    ? '疑虑 ???（密封，削到 0 录用）'
+    : ('疑虑 ' + b.doubt + '（削到 0 录用）');
+  document.getElementById('bAction').textContent = b.lastEnemyAction;
+  document.getElementById('bMind').textContent = b.mind;
+  document.getElementById('bShield').textContent = b.shield;
+  document.getElementById('bEnergy').textContent = b.energy;
+  document.getElementById('bTurn').textContent = b.turn;
+  const turnBox = document.querySelector('.b-turn');
+  const turnMax = document.getElementById('bTurnMax');
+  if(turnMax) turnMax.textContent = TURN_LIMIT;
+  const turnMaxWrap = document.getElementById('bTurnMaxWrap');
+  if(turnMaxWrap) turnMaxWrap.style.display = b.turn >= 6 ? '' : 'none';   // 前5回合隐藏无效的上限信息
+  if(turnBox) turnBox.classList.toggle('warn', b.turn >= TURN_LIMIT - 2);
+  const discEl = document.getElementById('bDisc');
+  if(discEl){
+    const left = Math.max(0, SHOW_DISCOUNT_MAX - (b.showDiscountCount || 0));
+    discEl.textContent = '展示减费 ' + left + '/' + SHOW_DISCOUNT_MAX;
+    discEl.classList.toggle('show', s.skillPower >= 3 && left > 0 && b.phase === 'player');
+  }
+  const lm = document.getElementById('bLimit');
+  if(lm){
+    if(b.limited){
+      const pct = b.limitHire / HIRE_THRESHOLD;
+      lm.classList.add('show');
+      lm.classList.toggle('hot', pct >= 0.8);
+      lm.textContent = '限时招满 ' + b.limitHire + '/' + HIRE_THRESHOLD;
+    } else {
+      lm.classList.remove('show', 'hot');
+      lm.textContent = '';
+    }
+  }
+  const quitBtn = document.getElementById('bEndInterview');
+  if(quitBtn) quitBtn.style.display = hasSig('finalStamp') ? 'none' : '';
+  const jc = JOB_CONFIGS[s.job] || JOB_CONFIGS.tech;
+  const stressNote = s.stressResist >= 3 ? '护盾≥6 时展示牌 +2' : (s.stressResist >= 2 ? '护盾≥6 时展示牌 +1' : '');
+  document.getElementById('bMod').textContent =
+    jc.name + '（' + MUTATION_INFO[jc.mutation].name + '）　专业力 +' + s.skillPower +
+    ' · 抗压盾 +' + resistShield() + (stressNote ? '（' + stressNote + '）' : '') +
+    ' · 表达多抽 ' + expressDraw() + ' 张' + (s.express >= 3 ? ' / 精力 +1' : '');
+
+  renderTools();
+  const handBox = document.getElementById('bHand');
+  handBox.innerHTML = '';
+  const handCount = b.hand.length;
+  const gap = 8, maxW = 106, minW = 74;
+  const boxW = handBox.clientWidth || 452;
+  let cardW = Math.floor((boxW - gap * (handCount - 1)) / handCount);
+  cardW = Math.max(minW, Math.min(maxW, cardW));
+  b.hand.forEach((id, i) => {
+    const cfg = CARD_CONFIGS[id], ts = TYPE_STYLE[cfg.type];
+    const cost = getCardCost(id);
+    const canPlay = b.phase === 'player' && b.energy >= cost;
+    const el = document.createElement('div');
+    el.className = 'bc ' + cfg.type + (canPlay ? '' : ' cant');
+    el.title = cfg.desc;
+    el.style.flexBasis = cardW + 'px';
+    el.style.maxWidth = cardW + 'px';
+    el.innerHTML = '<div class="bcost">' + cost + '</div><div class="btype">' + ts.label + '</div><div class="bname">' + cfg.name + '</div><div class="bshort">' + cfg.short + '</div>';
+    if(canPlay) el.onclick = () => playCard(i);
     handBox.appendChild(el);
   });
-
-  if (state.phase === 'won') showResult(true);
-  else if (state.phase === 'lost') showResult(false);
+  document.getElementById('bPile').textContent = '抽牌堆 ' + b.drawPile.length + ' · 弃牌堆 ' + b.discardPile.length;
+  document.getElementById('bEndTurn').disabled = b.phase !== 'player';
+  document.getElementById('bEndInterview').disabled = b.phase !== 'player';
 }
 
-function showResult(win) {
-  document.getElementById('resultTitle').textContent = win ? '上岸成功 🎉' : '面试崩盘';
-  document.getElementById('resultTitle').style.color = win ? '#18a058' : '#e5484d';
-  document.getElementById('resultDesc').textContent = win
-    ? '疑虑值削到 0，你拿下了这家 Offer！'
-    : '心态值归零，这次投递作废。再试一局？';
+const RANK_META = {
+  S:{ color:'#B8860B', text:'大满贯' }, A:{ color:'#3a8f3f', text:'体面收场' },
+  // 老G v7：C 档占 1/3（产品/运营），它对应「打完整季但没抢到好公司」，不是「漂着」。
+  // 文案与数值打架时优先改文案（「还在漂」→「有惊无险」）
+  B:{ color:'#2F6FB5', text:'站稳脚跟' }, C:{ color:'#C97B2B', text:'有惊无险' },
+  D:{ color:'#D64545', text:'白给' },
+};
+function calcRank(win){
+  if(!win) return 'D';
+  const maxScore = s.maxScore || 23;
+  // 老G v5 建议3：分数分布是 61-70 的窄带，单看 ratio 只能切出 S/A/B。
+  // 加"完成度"系数：25 家算打满，打得少就降档，C 档才有入口
+  const done = Math.min(1, (s.offers ? s.offers.length : 0) / 25);
+  const ratio = (maxScore > 0 ? s.totalOfferScore / maxScore : 0) * (0.6 + 0.4 * done);
+  // 老G v6：大厂 3→4 后 maxScore 82，原 0.78 的 D 线（=64 分）把「打满整季但没抢到顶流」判成 D，
+  // 玩家会觉得白打。D 只该留给真崩盘，所以 C 线降到 0.74（=61 分）→ D 从 19% 降到 7%
+  return ratio >= 0.93 ? 'S' : ratio >= 0.88 ? 'A' : ratio >= 0.84 ? 'B' : ratio >= 0.74 ? 'C' : 'D';
+}
+function showResult(win){
+  if(s.resultShown) return;
+  s.resultShown = true;
+  const rank = calcRank(win), meta = RANK_META[rank];
+  const t = document.getElementById('resultTitle');
+  t.textContent = (win ? '秋招季结束' : '心态崩了') + ' · 评级 ' + rank;
+  t.style.color = meta.color;
+  sfx('event:/SFX/Result/Rank', { rank: rank });
+  // 历史最佳（存 localStorage）
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('qz_best') || '0', 10) || 0; } catch(e){}
+  const newBest = s.totalOfferScore > best;
+  if(newBest){ best = s.totalOfferScore; try { localStorage.setItem('qz_best', String(best)); } catch(e){} }
+  // 原来把 29 家公司全用顿号连成 8 行，把评级和总分压到下面看不见。
+  // 改成：按 offerScore 排序，只列前 5 家 + 「等 N 家」，让评级/分数回到视线中心
+  const sortedOffers = [...s.offers].sort((a,b) =>
+    (COMPANY_CONFIGS[b.id].offerScore - COMPANY_CONFIGS[a.id].offerScore) ||
+    COMPANY_CONFIGS[a.id].name.localeCompare(COMPANY_CONFIGS[b.id].name));
+  const TOP_NAMES = 5;
+  const headNames = sortedOffers.slice(0, TOP_NAMES).map(o => COMPANY_CONFIGS[o.id].name);
+  const restN = sortedOffers.length - headNames.length;
+  const offers = sortedOffers.length
+    ? headNames.join('、') + (restN > 0 ? ' <span style="color:#8a8172">等 ' + restN + ' 家</span>' : '')
+    : '无';
+  document.getElementById('resultDesc').innerHTML =
+    '评级 <b style="color:' + meta.color + ';font-size:1.35em">' + rank + '</b>（' + meta.text + '）' +
+    '<br>拿到 offer：' + offers +
+    '<br>总分：' + s.totalOfferScore + ' / ' + (s.maxScore || 23) + ' 分' +
+    '<br>历史最佳：' + best + (newBest ? ' <b style="color:' + meta.color + '">新纪录！</b>' : '');
+  const artBox = document.getElementById('resultArtBox'), art = document.getElementById('resultArt');
+  artBox.classList.toggle('lose', !win);
+  art.src = win ? 'assets/result/win.png' : 'assets/result/lose.png';
   document.getElementById('mask').style.display = 'flex';
 }
 
-function resetLog() {
-  logBox.innerHTML = '<span class="item">你走进了面试间，开始投递这家中厂……</span>';
+const logBox = document.getElementById('log');
+function log(msg, cls){ const d = document.createElement('span'); d.className = 'item ' + (cls||''); d.textContent = ' · ' + msg; logBox.appendChild(d); logBox.scrollTop = logBox.scrollHeight; }
+function resetLog(){ logBox.innerHTML = ''; }
+
+// ============ 音效：首次交互解锁 + 静音开关 + 全局按钮反馈 ============
+function syncSfxBtn(){
+  const el = document.getElementById('btnSfx');
+  if(!el) return;
+  el.textContent = Sfx.isMuted() ? '🔇' : '🔊';
+  el.classList.toggle('off', Sfx.isMuted());
+  el.title = Sfx.isMuted() ? '音效已关，点击开启' : '音效已开，点击静音';
 }
+document.getElementById('btnSfx').onclick = (e) => {
+  e.stopPropagation();
+  Sfx.unlock();
+  Sfx.setMuted(!Sfx.isMuted());
+  syncSfxBtn();
+  if(!Sfx.isMuted()) sfx('event:/SFX/UI/Click');
+};
+// AudioContext 必须用户手势才能启动；首次 pointerdown/keydown 解锁，之前 play() 直接返回不排队
+['pointerdown','keydown'].forEach(ev =>
+  document.addEventListener(ev, () => Sfx.unlock(), { once: true, capture: true })
+);
+// 所有按钮统一点击音（capture 阶段，先于各按钮自己的 onclick）
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if(t && t.closest && t.closest('button')) sfx('event:/SFX/UI/Click');
+}, true);
+syncSfxBtn();
+
+// ============ 事件 ============
+document.querySelectorAll('.desk-obj[data-screen]').forEach(o => o.onclick = () => openScreen(o.dataset.screen));
+document.getElementById('screenClose').onclick = closeScreen;
+document.getElementById('btnEndDay').onclick = endDay;
+document.getElementById('btnRestart').onclick = () => showJobSelect();   // 修 bug：原来直接传 MouseEvent 会崩
+document.getElementById('draftSkip').onclick = skipDraft;
+document.getElementById('deckCancel').onclick = cancelReplace;
+document.getElementById('again').onclick = () => { document.getElementById('mask').style.display='none'; showJobSelect(); };
+
+function renderJobSelect(){
+  const box = document.getElementById('jobList');
+  box.innerHTML = JOB_LIST.map(id => {
+    const j = JOB_CONFIGS[id], m = MUTATION_INFO[j.mutation];
+    const tierTxt = j.tier === 'standard' ? ('标准岗 · 主修 ' + STAT_NAME[j.mainStat]) : '进阶岗 · 精力/控场';
+    const deckTxt = j.starterDeck.map(c => CARD_CONFIGS[c].name).join('、');
+    return '<div class="job-card" data-job="' + id + '">' +
+      '<div class="jc-name">' + j.name + '</div>' +
+      '<div class="jc-tier' + (j.tier === 'advanced' ? ' adv' : '') + '">' + tierTxt + '</div>' +
+      '<div class="jc-desc">' + j.desc + '</div>' +
+      '<div class="jc-mut">质变 <b>' + m.name + '</b>' +
+        (j.tier === 'standard' ? '<span style="color:#8a8373">（主修 ' + STAT_NAME[j.mainStat] + ' 到 Lv3 解锁）</span>' : '') +
+        '<br><span>' + m.text + '</span></div>' +
+      '<div class="jc-deck">初始卡组：' + deckTxt + '</div>' +
+    '</div>';
+  }).join('');
+  box.querySelectorAll('.job-card').forEach(el => el.onclick = () => startSeason(el.dataset.job));
+}
+function showJobSelect(){
+  renderJobSelect();
+  document.getElementById('jobMask').style.display = 'flex';
+}
+document.getElementById('bEndTurn').onclick = endTurn;
+document.getElementById('bEndInterview').onclick = endInterview;
 
 // ============ 新手引导 ============
 const GUIDE = [
-  { t:'目标', p:'把面试官的「疑虑值」（顶部黄色条）削到 0，就能拿到 Offer；同时守住自己的「心态值」，别让它归零。' },
-  { t:'出牌', p:'点击下方手牌即可出牌，每张卡消耗右上角的「精力」。精力每回合 3 点，回合开始自动回满。' },
-  { t:'combo 连招', p:'先打「实习经历」再打「项目经历」，项目会额外多削 1 点疑虑；「内推」让本回合展示牌减费、下回合精力 +1；「自信气场」让本场所有展示牌 +1。' },
-  { t:'结束回合', p:'出完牌点「结束回合」，面试官会出题——掷骰 1~6 决定是基础题、难题还是追问。护盾会先挡掉心态伤害。' },
+  { t:'目标', p:'30 天秋招季。投公司、打面试、拿 offer、冲高分，同时守住「信心」别归零。' },
+  { t:'先选岗位', p:'开局选一个岗位。技术/产品/设计是标准岗（主修一个维度）；运营/数据是进阶岗。岗位决定初始卡组和「质变」被动。' },
+  { t:'书桌与三个屏幕', p:'主界面是一张书桌：点电脑投简历、点手机看已投公司、点便利贴看今日待办、点日历看第几天。' },
+  { t:'卡牌战斗', p:'出牌把「疑虑」削到 0 就录用；「护盾」先挡「心态」伤害。打不过点左上「结束面试」止损，疑虑保留。' },
+  { t:'面试官招牌技', p:'每家公司的面试官不一样，招牌技也不一样：档案袋「按流程走」、打印机「批量打印/叠印」、电脑「压力面试/蓝屏」、摄像头「全程监控/红灯警告/两阶段」。' },
+  { t:'连击爆发', p:'同一家连续削到疑虑会累积连击，连到第 3 次开战疑虑直接 -3，越打越顺。' },
 ];
 let guideIdx = 0;
-
-function showGuide() {
-  guideIdx = 0;
-  updateGuide();
-  document.getElementById('guideMask').style.display = 'flex';
-}
-function hideGuide() {
-  document.getElementById('guideMask').style.display = 'none';
-  try { localStorage.setItem('qz_guide_seen', '1'); } catch (e) {}
-}
-function updateGuide() {
+function showGuide(){ guideIdx = 0; updateGuide(); document.getElementById('guideMask').style.display = 'flex'; }
+function hideGuide(){ document.getElementById('guideMask').style.display = 'none'; try{ localStorage.setItem('qz_v3_guide2','1'); }catch(e){} }
+function updateGuide(){
   document.getElementById('guideStep').textContent = (guideIdx + 1) + ' / ' + GUIDE.length;
   document.getElementById('guideTitle').textContent = GUIDE[guideIdx].t;
   document.getElementById('guideText').textContent = GUIDE[guideIdx].p;
   document.getElementById('guidePrev').style.display = guideIdx === 0 ? 'none' : 'block';
   document.getElementById('guideNext').textContent = guideIdx === GUIDE.length - 1 ? '开始游戏' : '下一步';
 }
-document.getElementById('guideNext').onclick = () => {
-  if (guideIdx < GUIDE.length - 1) { guideIdx++; updateGuide(); }
-  else hideGuide();
-};
+document.getElementById('guideNext').onclick = () => { if(guideIdx < GUIDE.length - 1){ guideIdx++; updateGuide(); } else hideGuide(); };
 document.getElementById('guidePrev').onclick = () => { guideIdx--; updateGuide(); };
 document.getElementById('guideSkip').onclick = hideGuide;
-document.getElementById('helpBtn').onclick = showGuide;
+document.getElementById('btnHelp').onclick = showGuide;
 
-// ============ 启动 ============
-document.getElementById('endTurn').onclick = endTurn;
-document.getElementById('restart').onclick = () => { resetLog(); startBattle(); render(); };
-document.getElementById('again').onclick = () => {
-  document.getElementById('mask').style.display = 'none';
-  resetLog(); startBattle(); render();
-};
-
-startBattle();
-render();
-
-// 首次打开自动弹引导（本地已看过则跳过）
-let seen = false;
-try { seen = localStorage.getItem('qz_guide_seen') === '1'; } catch (e) {}
-if (!seen) showGuide();
+let guideSeen = false;
+try { guideSeen = localStorage.getItem('qz_v3_guide2') === '1'; } catch(e) {}
+if (!guideSeen) showGuide();
+showJobSelect();
 </script>
 </body>
 </html>
