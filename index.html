@@ -2666,7 +2666,8 @@ function showResult(win){
     ? headNames.join('、') + (restN > 0 ? ' <span style="color:#8a8172">等 ' + restN + ' 家</span>' : '')
     : '无';
   document.getElementById('resultDesc').innerHTML =
-    '评级 <b style="color:' + meta.color + ';font-size:1.35em">' + rank + '</b>（' + meta.text + '）' +
+    // 标题已经写了「· 评级 D」，这里不再重复字母，只给评语
+    '<b style="color:' + meta.color + ';font-size:1.35em">' + meta.text + '</b>' +
     '<br>拿到 offer：' + offers +
     '<br>总分：' + s.totalOfferScore + ' / ' + (s.maxScore || 23) + ' 分' +
     '<br>历史最佳：' + best + (newBest ? ' <b style="color:' + meta.color + '">新纪录！</b>' : '');
