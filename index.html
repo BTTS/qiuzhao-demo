@@ -1879,6 +1879,41 @@
   .sk-mrow, .sk-crow { border-radius: 5px; flex: 0 0 auto; height: 29%; }
   .sk-crow { height: 45%; }
 
+  /* ══ v19 收尾: 岗位选择弹窗 + 残留遮罩改浅色 ══════════════
+     v9 暗色主题遗留的 `#jobPanel { background-color:#1E1E20 !important }`
+     压着岗位选择弹窗, 导致它还是深色 —— 与浅色主界面割裂。
+     #jobMask/#peekMask/#guideMask 的遮罩也还是深黑 rgba(8,11,16,.78)。 */
+  #jobMask { background: rgba(112,112,108,.46) !important; backdrop-filter: blur(2px); }
+  #peekMask, #deckMask, #draftMask { background: rgba(112,112,108,.46) !important; backdrop-filter: blur(2px); }
+  #guideMask { background: rgba(112,112,108,.46) !important; backdrop-filter: blur(2px); }
+  #jobPanel, #panel, #guidePanel, #guessPanel, #peekPanel, #deckPanel, #draftPanel {
+    background-color: #F6F6F3 !important;
+    background-image: linear-gradient(180deg, #FAFAF7 0%, #EDEDEA 100%) !important;
+    border-color: rgba(122,118,106,.32) !important;
+    color: #2A2A26 !important;
+    box-shadow: 0 20px 56px rgba(48,46,42,.34), inset 0 1px 0 rgba(255,255,255,.75) !important;
+  }
+  #jobPanel h2, #guidePanel h2, #panel h2 { color: #2A2A26 !important; }
+  #jobPanel .job-sub { color: #6E6E66 !important; }
+  .job-card {
+    background: linear-gradient(180deg, #FDFDFB 0%, #F0F0EC 100%) !important;
+    border-color: rgba(122,118,106,.30) !important;
+    box-shadow: 0 3px 12px rgba(48,46,42,.14), inset 0 1px 0 rgba(255,255,255,.7) !important;
+  }
+  .job-card:hover { border-color: rgba(122,118,106,.52) !important;
+    box-shadow: 0 6px 18px rgba(48,46,42,.20) !important; }
+  .jc-name { color: #23231D !important; }
+  .jc-desc { color: #4A4A44 !important; }
+  .jc-mut { border-top-color: rgba(122,118,106,.24) !important; }
+  .jc-mut span { color: #5A5A52 !important; }
+  .jc-deck { color: #6E6E66 !important; }
+  .jc-tier, .cc-tier, .tier-tag {
+    background: rgba(70,68,62,.10) !important;
+    border-color: rgba(70,68,62,.30) !important; color: #35352F !important;
+  }
+  .jc-tier.adv { background: rgba(214,168,94,.26) !important;
+    border-color: rgba(122,84,30,.40) !important; color: #5A3E14 !important; }
+
 </style>
 </head>
 <body>
