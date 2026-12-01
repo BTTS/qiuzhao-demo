@@ -6,22 +6,38 @@
 <title>求职手账 · 秋招肉鸽（V3）</title>
 <style>
   :root {
-    --paper: #F8ECD7; --ink: #2B2B2B;
-    --line: rgba(120,100,70,.10);
-    --note-yellow: #F8C850; --note-blue: #8FB8DC; --note-green: #A8CCA0; --note-pink: #F0A8B8;
-    --seal-red: #D04030; --muted: #8a8373; --gold: #E8A33D; --purple: #A78BFA;
+    /* 冷色板：禁用红/橙/黄/奶油/暖褐 */
+    --paper: #F2F6FA; --ink: #E8EFF7;
+    --line: rgba(60,84,110,.10);
+    /* 便签色板: v9 全部改暖(对齐 foe 立绘的暖橙棕/暖金) */
+    --note-yellow: #C4B08A; --note-blue: #D6A85E; --note-green: #B98A5A; --note-pink: #C89A9E;
+    /* v9: 核心色变量暖化(对齐 foe 暖橙棕/暖金) */
+    --seal-red: #B45C52; --muted: #948E82; --gold: #D6A85E; --purple: #C89A9E;
+    /* 交互色 */
+    --hot: #C87A4E; --info: #7C8FA6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { overflow: hidden; }
   body {
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink);
     display: flex; justify-content: center; padding: 10px 12px 18px;
-    background-color: var(--paper);
+    background-color: #14171C;
+  }
+  /* 桌面前沿：顶部微亮(灯照墙) + 底部冷灰压暗(桌沿阴影), 不用暖褐色 */
+  body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: linear-gradient(180deg, rgba(214,232,255,.13) 0%, transparent 20%,
+                transparent 68%, rgba(18,24,34,.16) 100%);
   }
   #app { width: 100%; max-width: 1400px; height: calc(100vh - 28px); display: flex; flex-direction: column; }
 
   /* 顶部状态条（单行） */
-  .topbar { position: relative; z-index: 5; padding: 2px 3px 8px; }
+  .topbar {
+    position: relative; z-index: 5;
+    padding: 8px 16px; margin-bottom: 4px;
+    background: rgba(14,17,22,.55);
+    border: 1px solid rgba(150,170,190,.14); border-radius: 12px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .titlebar { display: flex; align-items: center; gap: 10px; }
   h1 { font-family: "STKaiti","KaiTi","楷体","Kaiti SC",serif; font-size: 17px; font-weight: 700; letter-spacing: 1px; }
   .seal { display: inline-block; color: var(--seal-red); border: 2.5px solid var(--seal-red); border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 700; line-height: 1.2; transform: rotate(-9deg); font-family: "STKaiti","KaiTi","楷体",serif; }
@@ -42,7 +58,7 @@
   .sec { margin-bottom: 20px; }
   .sec h3 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 15px; margin-bottom: 13px; display: flex; align-items: center; gap: 7px;
             border-bottom: 2px dashed rgba(43,43,43,.28); padding-bottom: 5px; }
-  .sec h3::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--note-yellow); border: 1.5px solid var(--ink); display: inline-block; transform: rotate(-9deg); }
+  .sec h3::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--note-yellow); border: 1.5px solid rgba(60,52,40,.55); display: inline-block; transform: rotate(-9deg); }
   .sec h3 .hint { font-weight: 400; color: var(--muted); font-size: 10.5px; margin-left: auto; font-family: -apple-system,"PingFang SC",sans-serif; }
 
   #pendingWrap { margin-bottom: 12px; padding: 9px 12px; background: var(--note-pink); border: 2px solid var(--ink); border-radius: 10px; font-size: 12.5px; font-weight: 700; }
@@ -68,7 +84,7 @@
 
   /* ===== 市场页：招聘启事墙（去表单：倾斜贴纸 + 图形化数值） ===== */
   #market { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 22px; padding: 10px 6px 16px; align-items: start; }
-  .poster { position: relative; display: flex; flex-direction: column; min-height: 142px; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 16px 14px 15px; cursor: pointer;
+  .poster { position: relative; display: flex; flex-direction: column; min-height: 142px; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 3px; padding: 16px 14px 15px; cursor: pointer;
             transform: rotate(-1.4deg); transition: transform .15s ease-out, box-shadow .15s; box-shadow: 4px 5px 0 rgba(43,43,43,.13); }
   .poster:nth-child(2n) { transform: rotate(1.2deg); }
   .poster:hover { transform: rotate(0deg) translateY(-5px); box-shadow: 6px 9px 0 rgba(43,43,43,.17); }
@@ -102,7 +118,7 @@
   .p-hire { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: auto; }
   .poster.top .p-hire { color: #cbc3ae; }
   .p-stamp { position: absolute; right: -9px; bottom: -10px; transform: rotate(-9deg); border: 2.5px solid var(--seal-red); color: var(--seal-red);
-             border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 800; background: #FFFDF3; letter-spacing: .3px; }
+             border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 800; background: #FFFFFF; letter-spacing: .3px; }
   .poster.top .p-stamp { background: #2B2B2B; }
   .p-stamp.hot { border-width: 3px; font-size: 12px; animation: stampPulse 1.4s infinite; }
   @keyframes stampPulse { 0%,100% { transform: rotate(-9deg) scale(1); } 50% { transform: rotate(-9deg) scale(1.08); } }
@@ -136,7 +152,7 @@
 
   /* ===== offer：盖章便签收集 ===== */
   #offerBox { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px 14px; }
-  .offer-note { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 12px 11px 10px;
+  .offer-note { position: relative; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 3px; padding: 12px 11px 10px;
                 transform: rotate(-1.8deg); box-shadow: 3px 4px 0 rgba(43,43,43,.12); }
   .offer-note:nth-child(2n) { transform: rotate(1.6deg); }
   .offer-note .o-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 14px; font-weight: 700; padding-right: 34px; line-height: 1.35; }
@@ -157,12 +173,12 @@
   /* ===== 战斗页：面试间 ===== */
   #battleMask { position: fixed; inset: 0; background: rgba(43,43,43,.62); display: none; align-items: center; justify-content: center; z-index: 20; padding: 10px; }
   #battlePanel { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1060px; max-height: 97vh; overflow-y: auto; scrollbar-width: none;
-                 background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 13px 20px 15px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); }
+                 background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 4px; padding: 13px 20px 15px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); }
   #battlePanel .b-title { display: none; }
 
   /* 顶栏 */
   .b-top { display: flex; align-items: center; gap: 10px; padding-bottom: 9px; border-bottom: 2px dashed rgba(43,43,43,.25); }
-  .b-quit { border: 2.5px solid var(--ink); background: #FFFDF3; border-radius: 7px; padding: 5px 13px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--ink); }
+  .b-quit { border: 2.5px solid var(--ink); background: #FFFFFF; border-radius: 7px; padding: 5px 13px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--ink); }
   .b-quit:hover { background: var(--note-yellow); }
   .b-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 17px; font-weight: 700; }
   .b-mech { font-size: 10.5px; font-weight: 800; background: var(--seal-red); color: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 1px 7px; transform: rotate(-3deg); }
@@ -192,7 +208,7 @@
   .b-stage .bar.doubt { background: var(--gold); }
   .b-barmeta { display: flex; align-items: center; gap: 10px; }
   .b-doubt-text { font-size: 12.5px; font-weight: 800; }
-  .b-action { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--seal-red); background: #FFFDF3; border: 2px solid var(--seal-red);
+  .b-action { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--seal-red); background: #FFFFFF; border: 2px solid var(--seal-red);
               border-radius: 3px; padding: 3px 9px; transform: rotate(-1.4deg); }
   .b-action:empty { display: none; }
   .b-foe { height: clamp(112px, 22vh, 230px); width: auto; filter: drop-shadow(0 5px 0 rgba(43,43,43,.13)); animation: foeBob 3.4s ease-in-out infinite; }
@@ -202,7 +218,7 @@
 
   /* 状态小贴纸 */
   .b-stats { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; padding: 0 0 4px; }
-  .b-chip { display: inline-flex; align-items: center; gap: 6px; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 999px;
+  .b-chip { display: inline-flex; align-items: center; gap: 6px; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 999px;
             padding: 4px 13px 4px 9px; font-size: 12px; font-weight: 800; box-shadow: 2px 2px 0 rgba(43,43,43,.1); }
   .b-chip:nth-child(2n) { transform: rotate(1.2deg); }
   .b-chip:nth-child(3n) { transform: rotate(-1.4deg); }
@@ -216,13 +232,13 @@
 
   /* 预测条与工具 */
   .b-forecast { display: none; align-self: center; font-size: 11.5px; font-weight: 800; color: #5f5a4e;
-                background: #FFFDF3; border: 2px solid rgba(43,43,43,.4); border-radius: 999px; padding: 2px 13px; margin-bottom: 2px; }
+                background: #FFFFFF; border: 2px solid rgba(43,43,43,.4); border-radius: 999px; padding: 2px 13px; margin-bottom: 2px; }
   .b-forecast.show { display: inline-block; }
   .b-forecast b { color: var(--seal-red); }
   .b-forecast .fc-ico { width: 15px; height: 15px; object-fit: contain; margin-right: 5px; vertical-align: -2px; }
   .b-tools { display: none; gap: 8px; justify-content: center; margin-bottom: 3px; }
   .b-tools.show { display: flex; }
-  .b-tool { border: 2px solid var(--ink); background: #FFFDF3; border-radius: 6px; padding: 3px 11px; font-size: 11px; font-weight: 800;
+  .b-tool { border: 2px solid var(--ink); background: #FFFFFF; border-radius: 6px; padding: 3px 11px; font-size: 11px; font-weight: 800;
             cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.12); }
   .b-tool:hover { background: var(--note-yellow); }
   .b-tool:disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }
@@ -230,12 +246,12 @@
   /* 猜题 / 预读 弹层 */
   #guessMask, #peekMask { position: fixed; inset: 0; background: rgba(43,43,43,.55); display: none; align-items: center; justify-content: center; z-index: 26; }
   #guessMask.show, #peekMask.show { display: flex; }
-  #guessPanel, #peekPanel { background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 18px 20px 16px;
+  #guessPanel, #peekPanel { background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 4px; padding: 18px 20px 16px;
                 box-shadow: 6px 7px 0 rgba(0,0,0,.25); transform: rotate(-0.5deg); text-align: center; }
   .g-title { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
   .g-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
   .g-btns { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
-  .g-btns button { border: 2.5px solid var(--ink); background: #FFFDF3; border-radius: 6px; padding: 7px 14px; font-size: 13px; font-weight: 800;
+  .g-btns button { border: 2.5px solid var(--ink); background: #FFFFFF; border-radius: 6px; padding: 7px 14px; font-size: 13px; font-weight: 800;
                    cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(43,43,43,.16); }
   .g-btns button:hover { background: var(--note-yellow); }
   .g-btns button .q-ico { width: 17px; height: 17px; object-fit: contain; margin-right: 5px; vertical-align: -3px; }
@@ -270,7 +286,7 @@
 
   /* 弹窗 */
   #mask, #guideMask { position: fixed; inset: 0; background: rgba(43,43,43,.5); display: none; align-items: center; justify-content: center; z-index: 30; }
-  #panel, #guidePanel { position: relative; background: #FBF3E1; border: 2.5px solid var(--ink); border-radius: 4px; padding: 28px 30px 24px;
+  #panel, #guidePanel { position: relative; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 4px; padding: 28px 30px 24px;
                         text-align: center; max-width: 360px; box-shadow: 7px 9px 0 rgba(43,43,43,.25); transform: rotate(-0.4deg);
                         /* 矮窗口（笔记本 768 高）时整块会被裁掉，加高度上限 + 内部滚动 */
                         max-height: 88vh; overflow-y: auto; }
@@ -359,14 +375,33 @@
   /* ===== 手账日记风（日期标题 / 精力点 / 待办 / 翻页） ===== */
   .day-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
   .day-title { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
-  .mood { font-size: 11.5px; color: var(--muted); }
+  .mood { font-size: 11.5px; color: #9FB0C2; }
   .energy-row { display: flex; align-items: center; gap: 8px; }
-  .energy-label { font-size: 11.5px; color: #5f5e5a; }
+  .energy-label { font-size: 11.5px; color: #9FB0C2; }
   .energy-dots { font-size: 14px; letter-spacing: 2px; }
   .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #e7e1ce; border: 1.5px solid var(--ink); margin-right: 4px; }
   .dot.on { background: var(--gold); }
   .stat-line { margin-left: auto; font-size: 11px; color: var(--muted); }
   .stat-seg { padding: 1px 2px; }
+
+  /* ── 顶栏窄屏适配 ─────────────────────────────
+     1024 宽下元素挤爆会重叠(精力标签压住能量点), 按优先级分级隐藏 */
+  /* 窄屏替代: 顶栏藏了 mood 后, 用 HUD 里的容错胶囊顶上 */
+  #confBadge { display: none; }
+  @media (max-width: 1279px) {
+    .topbar .stat-line { display: none; }
+  }
+  @media (max-width: 1100px) {
+    .topbar .mood { display: none; }
+    .topbar .titlebar { gap: 7px; }
+    #confBadge { display: inline-block; }
+  }
+  @media (max-width: 900px) {
+    .topbar .energy-label { display: none; }
+    .topbar h1 { font-size: 15px; }
+    .topbar .day-title { font-size: 13px; }
+  }
+
   .stat-seg.up { background: var(--note-yellow); border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 4px; cursor: pointer; color: var(--ink); font-weight: 700; }
   /* 今日待办：三张倾斜便签 */
   #todoList { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; padding-top: 10px; }
@@ -390,30 +425,220 @@
 
   /* ===== 书桌主界面 ===== */
   #desk { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .desk-surface { position: relative; width: 100%; flex: 1; min-height: 340px; background: var(--paper); border: none; border-radius: 0; overflow: hidden; }
+  /* 场景层：背景图与所有热点共用同一个盒子。
+     背景图 background-size:100% 100% => 图内归一化坐标 == 容器百分比坐标，
+     美术换图后只需用 tools/detect_rects.py 重测坐标，无需改布局代码。 */
+  .desk-surface {
+    position: relative; width: 100%; flex: 1 1 auto; min-height: 340px;
+    border: none; border-radius: 0; overflow: hidden;
+    /* 不锁宽高比: 容器随窗口变化, 背景图拉伸填满。
+       图像归一化坐标 -> 容器像素的换算由 fitAll 处理。 */
+    background: #14171C url('assets/bg/scene_ui.png') center/100% 100% no-repeat;
+  }
 
+
+
+
+
+
+
+
+  /* 纵深三档：远(底60) / 中(底70) / 近(底76~80) —— 近大远小才像"坐在桌前" */
+  /* ===== 贴纸语言：这批 sprite 是白底画，边缘自带一圈白 → 干脆做成 die-cut 贴纸 ===== */
+  /* 白边已烘进 png（MaxFilter 膨胀 alpha，统一 5~8px），CSS 只负责投影 */
+
+  /* ── 可交互提示：屏幕自己是光源 ─────────────────
+     整幅画方案下没有独立素材可加光晕, 所以可点提示全部落在"屏幕"上:
+     内发光(屏面亮) + 外扩辉光(屏在暗房里照亮周围) + hover 加强 */
+  .desk-obj[data-screen] { isolation: isolate; cursor: pointer; }
+  .desk-obj[data-screen]::before {
+    content: ''; position: absolute; inset: -14% -10%; z-index: -1; pointer-events: none;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 50%,
+                rgba(90,190,240,.34) 0%, rgba(80,170,225,.18) 42%,
+                rgba(70,150,210,.06) 64%, rgba(70,150,210,0) 80%);
+    animation: padBreath 3.6s ease-in-out infinite; }
+  @keyframes padBreath {
+    0%, 100% { opacity: .55; transform: scale(.97); }
+    50%      { opacity: 1;   transform: scale(1.03); } }
+  .desk-obj[data-screen]:hover::before { opacity: 1; }
+
+  /* ── 三层视觉权重 ──────────────────────────────
+     可点（data-screen）：冷光晕 + 重投影 + hover 抬升，热区必须一眼认出
+     信息（static 但显示数值）：中性小投影
+     装饰（纯氛围）：降透明度，禁止抢焦点  */
+  /* 装饰件：压到 70%，颜色也往中性偏 */
+  /* 信息件：正常，但投影更轻 */
+  /* 前后层次：搭边才有"摆在桌上"的实感，不是并列陈列 */
+  .desk-obj[data-obj="calendar"],
+  .desk-obj[data-obj="papers"]      { z-index: 2; }
+  .desk-obj[data-obj="laptop"]      { z-index: 4; }
+  .desk-obj[data-obj="phone"]       { z-index: 4; }
+  .desk-obj[data-obj="coffee"],
+  .desk-obj[data-obj="plant"],
+  .desk-obj[data-obj="sticky"],
+  .desk-obj[data-obj="lamp"]        { z-index: 6; }
+
+
+  /* ===== S1 视觉层级：焦点 / 入口 / 氛围 三层 ===== */
+  /* ── 可交互标记：改用"光"来提示，不用彩色按钮 ────────────── */
+  /* ① 可交互的物件被一束柔光打亮（screen 混合，像灯光，不是贴片） */
+  @keyframes glowBreath {
+    0%,100% { opacity: .55; }
+    50%     { opacity: 1; } }
+  /* ② 不可交互的物件压暗一档，把注意力让出来 */
+  /* ③ 标签：浮在物件上方的深色胶囊。
+        画面是纸面/铅笔纹理, 浅色描边字会跟纹理打架; 深色胶囊在任何底上都读得清。 */
+  .desk-obj .obj-name {
+    bottom: auto; left: 50%; top: 50%; transform: translateX(-50%);
+    background: none; border: none; box-shadow: none; padding: 0 2px;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.2px; white-space: nowrap; }
+  /* 静置隐藏, hover 淡入 —— 靠物件自身内容表意, 不靠文字标签 */
+  .desk-obj .obj-name { display: none; }
+  .desk-obj:hover .obj-name {
+    display: block; animation: tagIn .14s ease-out;
+    background: rgba(12,18,26,.86); color: #DCEAF8;
+    padding: 3px 10px; border-radius: 6px; font-size: 11.5px; letter-spacing: .6px;
+    border: 1px solid rgba(140,190,225,.30);
+    text-shadow: 0 0 10px rgba(120,200,255,.45);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  @keyframes tagIn { from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+                     to   { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  /* 台历的天数常驻(这是玩家要反复看的信息) */
+  .desk-obj[data-obj="calendar"] .obj-name {
+    display: block; top: -46%; left: 100%; transform: translateX(-50%);
+    background: rgba(12,18,26,.80); color: #E8F1FA;
+    padding: 2px 9px; border-radius: 5px; font-size: 11.5px; font-weight: 900;
+    letter-spacing: 1.6px;
+    border: 1px solid rgba(140,190,225,.26);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  /* 卡组张数常驻 */
+  .desk-obj[data-obj="papers"] .obj-name {
+    display: block; top: 34%; left: 100%; transform: translateX(6%);
+    background: rgba(12,18,26,.78); color: #DCEAF8;
+    padding: 2px 9px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    letter-spacing: 1px;
+    border: 1px solid rgba(140,190,225,.22);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  /* 可点件的标签靠上, 避免压住屏幕内容 */
+  .desk-obj[data-screen] .obj-name { top: -16%; }
+
+  /* ══ 屏幕示意 UI ══
+     背景图里屏幕区已被压成深蓝灰(#1E232E), 所以这里的 UI 走"屏内自发光"路线:
+     深色玻璃卡片 + 青色高光 + 外发光, 而不是白卡片贴在暗桌上(那是贴纸感)。 */
+  /* ── 屏幕 UI 完全贴合 ───────────────────────────────
+     容器与背景图同宽高比(3:2), background-size:100% 100% 才不变形,
+     此时"图像归一化坐标 == 容器归一化坐标"。
+     UI 放在轴对齐包围盒里, 用 matrix3d 投影成真实四边形 -> 带正确透视角度。 */
+  .sk-ui { position: absolute; pointer-events: none; display: flex; }
+  /* 贴合盒: 由 JS 写入 matrix3d, 这里只给基础布局 */
+  .scr-fit {
+    position: absolute; transform-origin: 0 0; will-change: transform;
+    pointer-events: none; z-index: 3;
+  }
+  .sk-market {
+    /* 位置与尺寸由 JS 按屏幕四边形算出并写入 inline style */
+    flex-direction: column;
+  }
+  .sk-call { flex-direction: column; align-items: center; justify-content: center; gap: 5%; }
+  .desk-obj .sk-ui, .desk-obj .sk-ui * { visibility: visible; }
+
+  /* ── 电脑：岗位卡片列表 ── */
+  /* 标题条与列表用同一套左右边距, 否则两者在投影后不对齐 */
+  /* 标题条: 绝对定位到屏幕顶部
+     (不能用 flex 流 —— .sk-market 的 justify-content 会把它垂直居中) */
+  .sk-bar { position: absolute; left: 5%; right: 5%; top: 2%; height: 14%;
+    display: flex; align-items: center; justify-content: space-between; }
+  .sk-market .sk-card { flex: 1 1 0; min-height: 0; }
+  .sk-h { flex: 0 0 auto; white-space: nowrap; line-height: 1.25;
+    font-size: clamp(11px, 1.0vw, 15px); font-weight: 900; color: #EAF4FF;
+    letter-spacing: .4px; text-shadow: 0 0 12px rgba(120,200,255,.65); }
+  .sk-search { display: flex; align-items: center; justify-content: center;
+    width: 26%; height: 15px; line-height: 1; background: rgba(120,180,225,.16);
+    border: 1px solid rgba(130,190,235,.45); border-radius: 99px;
+    font-size: clamp(8px, 0.72vw, 11px); font-weight: 700;
+    color: #B6D4EC; font-style: normal; letter-spacing: .2px; white-space: nowrap;
+    flex: 0 0 auto; }
+
+  .sk-card {
+    flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; align-items: center; gap: 5%;
+    background: rgba(150,200,240,.20); border: 1px solid rgba(160,205,240,.45);
+    border-radius: 7px; padding: 0 4%;
+    box-shadow: inset 0 1px 0 rgba(205,235,255,.18), 0 1px 3px rgba(0,0,0,.28); }
+  .sk-logo { flex: 0 0 auto; height: 64%; aspect-ratio: 1; border-radius: 5px;
+    background: rgba(150,200,235,.28); border: 1px solid rgba(165,210,240,.55);
+    display: grid; place-items: center; }
+  .sk-logo em { width: 44%; height: 44%; border-radius: 50%; background: rgba(195,228,250,.78); }
+  .sk-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .sk-l1 { display: block; height: 6px; width: 76%; background: rgba(228,243,255,.95); border-radius: 3px; }
+  .sk-l2 { display: block; height: 5px; width: 50%; background: rgba(175,205,232,.72); border-radius: 3px; }
+  .sk-tags { display: flex; gap: 4px; margin-top: 1px; }
+  .sk-tags i { display: block; height: 5px; width: 20px; background: rgba(110,190,225,.55); border-radius: 99px; }
+  .sk-apply { flex: 0 0 auto; width: 16%; height: 58%; display: flex;
+    align-items: center; justify-content: center; font-style: normal;
+    border-radius: 4px; background: rgba(88,196,224,.42); border: 1px solid rgba(130,230,248,.85);
+    color: #D6F6FE; font-size: clamp(6px, 0.58vw, 9px); font-weight: 800; letter-spacing: .5px;
+    text-shadow: 0 0 8px rgba(110,215,240,.6); }
+  .sk-apply::after { content: none; }
+
+  /* ── 手机：视频通话（面试） ──────────────────────
+     内部全部用绝对定位 + 百分比:
+     贴合层做的是 matrix3d 投影, 流式(flex)布局的内容会按未变换的包围盒
+     算高度, 投影后必然溢出/偏上。改成 % 定位后, 内容跟着四边形一起变形。 */
+  .sk-call { position: absolute; }
+  .sk-call > * { position: absolute; }
+
+  .sk-avatar { left: 23%; top: 12%; width: 54%; aspect-ratio: 1; border-radius: 50%;
+    background: rgba(150,200,235,.30); border: 2px solid rgba(165,210,240,.62);
+    display: grid; place-items: center; box-shadow: 0 0 14px rgba(110,190,240,.38); }
+  .sk-avatar em { width: 46%; height: 46%; border-radius: 50%; background: rgba(200,230,250,.78); }
+
+  .sk-ch { left: 0; right: 0; top: 3.5%; text-align: center; white-space: nowrap;
+    font-size: clamp(6.5px, 0.58vw, 9px); font-weight: 900; color: #9FE0F0;
+    letter-spacing: 1px; text-shadow: 0 0 10px rgba(110,215,240,.6); }
+  .sk-cname { left: 0; right: 0; top: 50%; text-align: center; white-space: nowrap;
+    font-size: clamp(7px, 0.64vw, 10px); font-weight: 900; color: #DCEAF8;
+    letter-spacing: .5px; text-shadow: 0 0 9px rgba(120,200,255,.45); }
+  .sk-csub { left: 0; right: 0; top: 60%; text-align: center; white-space: nowrap;
+    font-size: clamp(6px, 0.52vw, 8px); font-weight: 700; color: #AECDEC;
+    font-style: normal; letter-spacing: .2px; }
+
+  .sk-cbtns { left: 0; right: 0; bottom: 5%; display: flex; justify-content: center; gap: 16%; }
+  .sk-cbtns i { width: 22%; aspect-ratio: 1; border-radius: 50%;
+    background: rgba(150,195,230,.16); border: 2px solid rgba(150,195,230,.40); }
+  .sk-cbtns i.on { background: rgba(88,196,224,.55); border-color: rgba(130,225,245,.85); }
+
+  /* 氛围层：靠投影远近区分层级即可；有木桌底色后不再去饱和（灰件会在暖桌上发脏） */
+  /* （旧的白药丸标签定义已移除） */
+  /* 桌面承托：中性极淡，不再是纯白平板 */
   /* 顶部 HUD（像美术图的 Home / 头像 / 分数 / 齿轮） */
-  .hud { position: absolute; left: 18px; right: 18px; top: 15px; display: flex; align-items: center; z-index: 12; }
-  .hud-home { background: var(--ink); color: #fff; border: none; border-radius: 10px; padding: 9px 24px; font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+  .hud { position: absolute; left: 14px; right: 14px; top: 9px; display: flex; align-items: center; z-index: 12; }
+  .hud-home { background: rgba(43,43,43,.92); color: #fff; border: none; border-radius: 10px; padding: 9px 24px; font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
   .hud-home:hover { background: #414141; }
-  .hud-right { margin-left: auto; display: flex; align-items: center; gap: 11px; }
-  .mod-badge { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: #EDE6D6;
+  .hud-right {
+    margin-left: auto; display: flex; align-items: center; gap: 10px;
+    background: rgba(14,17,22,.58);
+    border: 1px solid rgba(150,170,190,.14); border-radius: 999px;
+    padding: 5px 12px 5px 5px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mod-badge { background: rgba(255,255,255,.10) !important; color: #D6E2EF !important; border-color: rgba(160,190,220,.28) !important; box-shadow: none !important; background: rgba(255,255,255,.14) !important; color:#DDE7F2 !important; font-size: 12px; padding: 3px 9px; border-radius: 10px; background: #F0F0F0;
                color: #6b5d3f; border: 1px solid #D8CDB4; cursor: help; white-space: nowrap; }
   .mod-badge.hard { background: #F6E2DC; color: #A34A32; border-color: #E0BFB4; }
   .mod-badge.easy { background: #E1EFD9; color: #3E7028; border-color: #C3DCB4; }
   .hud-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .hud-count {
+    font-size: 11.5px; font-weight: 800; color: #B9D4EA;
+    padding: 3px 9px; border-radius: 999px;
+    background: rgba(88,196,224,.14); border: 1px solid rgba(110,200,235,.34);
+    letter-spacing: .4px; white-space: nowrap; }
+  .hud-count.zero { color: #7F93A6; background: rgba(140,170,200,.08); border-color: rgba(150,180,210,.18); }
   .hud-score { font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: 1px; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
   .hud-gear { background: none; border: none; font-size: 21px; line-height: 1; cursor: pointer; padding: 2px; }
 
   /* 桌面物件：真素材图 */
   .desk-obj { position: absolute; z-index: 3; cursor: pointer; }
-  .desk-obj img { display: block; height: 100%; width: auto; transform: rotate(-1.5deg); transition: transform .16s ease-out, opacity .16s; }
   .desk-obj:hover { z-index: 9; }
-  .desk-obj:hover img { transform: rotate(0deg) translateY(-8px); }
   .desk-obj.static { cursor: default; }
-  .desk-obj.static:hover img { transform: rotate(-1.5deg); }
-  .obj-name { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%) rotate(-1.5deg); font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; border-bottom: 2px solid var(--ink); padding-bottom: 1px; }
-  .desk-obj.static .obj-name { border-bottom: none; color: #6f6455; font-weight: 600; }
   .big-badge { background: var(--seal-red); color: #fff; border-radius: 9px; font-size: 11px; font-weight: 800; padding: 1px 6px; font-variant-numeric: tabular-nums; }
   .big-badge.zero { background: #b9ad8d; }
 
@@ -421,14 +646,52 @@
   /* 笔记本屏幕在 laptop.png 内的真实位置：像素扫描得 x[33,236] y[31,191]（图 299×321）。
      原值 14/18/62/36 上偏 8%、高度少 14%，导致文字压在屏幕边框上。
      美术换图后只需要改这 4 个变量。 */
-  :root { --lap-l: 15%; --lap-t: 14%; --lap-w: 56%; --lap-h: 40%; }
-  .screen-live { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transform: rotate(-1.5deg); pointer-events: none; font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.3; }
-  .screen-live .sl-t { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #5d5a52; }
-  .screen-live.stretch { align-items: stretch; justify-content: center; gap: 3px; overflow: hidden; padding: 0 3px; }
+  :root { --lap-l: 11.4%; --lap-t: 9.1%; --lap-w: 64.4%; --lap-h: 41.8%; }
   /* 屏幕内容随笔记本大小缩放：1366 下约 10.5px，1920 下约 13px，避免大屏上字太小 */
-  .screen-live.stretch .sl-row { font-size: clamp(9.5px, 0.82vw, 13px); }
-  .screen-live.stretch .sl-head { font-size: clamp(9.5px, 0.8vw, 12.5px); }
-  .sl-head { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #5d5a52; border-bottom: 1.5px solid rgba(43,43,43,.28); padding-bottom: 3px; }
+  /* ── 屏幕内容：用「招聘列表的结构」表意，无文字，点击后看详情 ── */
+  /* 旧的色块示意已由真实元素 .sk-ui 替代 */
+  /* 氛围层：靠投影远近区分层级即可；有木桌底色后不再去饱和（灰件会在暖桌上发脏） */
+  /* （旧的白药丸标签定义已移除） */
+  /* 桌面承托：中性极淡，不再是纯白平板 */
+  /* 顶部 HUD（像美术图的 Home / 头像 / 分数 / 齿轮） */
+  .hud { position: absolute; left: 14px; right: 14px; top: 9px; display: flex; align-items: center; z-index: 12; }
+  .hud-home { background: rgba(43,43,43,.92); color: #fff; border: none; border-radius: 10px; padding: 9px 24px; font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+  .hud-home:hover { background: #414141; }
+  .hud-right {
+    margin-left: auto; display: flex; align-items: center; gap: 10px;
+    background: rgba(14,17,22,.58);
+    border: 1px solid rgba(150,170,190,.14); border-radius: 999px;
+    padding: 5px 12px 5px 5px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mod-badge { background: rgba(255,255,255,.10) !important; color: #D6E2EF !important; border-color: rgba(160,190,220,.28) !important; box-shadow: none !important; background: rgba(255,255,255,.14) !important; color:#DDE7F2 !important; font-size: 12px; padding: 3px 9px; border-radius: 10px; background: #F0F0F0;
+               color: #6b5d3f; border: 1px solid #D8CDB4; cursor: help; white-space: nowrap; }
+  .mod-badge.hard { background: #F6E2DC; color: #A34A32; border-color: #E0BFB4; }
+  .mod-badge.easy { background: #E1EFD9; color: #3E7028; border-color: #C3DCB4; }
+  .hud-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .hud-count {
+    font-size: 11.5px; font-weight: 800; color: #B9D4EA;
+    padding: 3px 9px; border-radius: 999px;
+    background: rgba(88,196,224,.14); border: 1px solid rgba(110,200,235,.34);
+    letter-spacing: .4px; white-space: nowrap; }
+  .hud-count.zero { color: #7F93A6; background: rgba(140,170,200,.08); border-color: rgba(150,180,210,.18); }
+  .hud-score { font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: 1px; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+  .hud-gear { background: none; border: none; font-size: 21px; line-height: 1; cursor: pointer; padding: 2px; }
+
+  /* 桌面物件：真素材图 */
+  .desk-obj { position: absolute; z-index: 3; cursor: pointer; }
+  .desk-obj:hover { z-index: 9; }
+  .desk-obj.static { cursor: default; }
+  .big-badge { background: var(--seal-red); color: #fff; border-radius: 9px; font-size: 11px; font-weight: 800; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+  .big-badge.zero { background: #b9ad8d; }
+
+  /* 屏幕里的实时内容（叠在素材屏上） */
+  /* 笔记本屏幕在 laptop.png 内的真实位置：像素扫描得 x[33,236] y[31,191]（图 299×321）。
+     原值 14/18/62/36 上偏 8%、高度少 14%，导致文字压在屏幕边框上。
+     美术换图后只需要改这 4 个变量。 */
+  :root { --lap-l: 11.4%; --lap-t: 9.1%; --lap-w: 64.4%; --lap-h: 41.8%; }
+  /* 屏幕内容随笔记本大小缩放：1366 下约 10.5px，1920 下约 13px，避免大屏上字太小 */
+  /* （旧的居中骨架已移除，改用招聘列表结构） */
+  .sl-head { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #5d5a52; padding-bottom: 2px; }
   .sl-head b { color: var(--seal-red); font-size: 11.5px; }
   .sl-list { display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
   .sl-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
@@ -439,6 +702,8 @@
 
   /* ===== 屏幕覆盖层（点物件打开） ===== */
   body.screen-open .topbar { visibility: hidden; }
+  /* 开面板时 HUD 也要让位：木桌背景 + 遮罩下，亮着的 HUD 会显突兀 */
+  body.screen-open .hud { visibility: hidden; }
   #screenOverlay { display:none; position:fixed; inset:0; z-index:15; background:rgba(43,43,43,.58); padding:16px; overflow-y:auto; }
   /* 原来 justify-content:center + overflow-y:auto：内容比视口高时，flex 居中会把
      #screenHead（含「← 返回书桌」）推到视口上方且滚不回来（实测 18 家已投公司时 headTop = -888px）。
@@ -446,21 +711,21 @@
      在内容少时撑出居中效果，内容多时 auto 归零 → 从顶部开始、可正常滚动。 */
   #screenOverlay.show { display: flex; flex-direction: column; justify-content: flex-start; }
   #screenHead { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; margin: auto auto 10px; flex: 0 0 auto; }
-  #screenClose { padding:8px 14px; border:2px solid var(--ink); border-radius:9px; background:#F7F3E8; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink); }
+  #screenClose { padding:8px 14px; border:2px solid var(--ink); border-radius:9px; background:#FFFFFF; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink); }
   #screenTitle { font-size:14px; font-weight:700; color:#fff; }
-  #screenOverlay #content { position: relative; width: 100%; max-width: 900px; flex: 0 0 auto; margin: 0 auto auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+  #screenOverlay #content { position: relative; width: 100%; max-width: 900px; flex: 0 0 auto; margin: 0 auto auto; background: #FFFFFF; border: 2.5px solid var(--ink);
       border-radius: 4px; padding: 22px 24px 18px; transform: rotate(-0.35deg); box-shadow: 7px 9px 0 rgba(43,43,43,.22); }
   /* 选岗位 */
   #jobMask { position: fixed; inset: 0; z-index: 35; background: rgba(43,43,43,.62); display: none;
              align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-  #jobPanel { position: relative; width: 100%; max-width: 860px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+  #jobPanel { position: relative; width: 100%; max-width: 860px; margin: auto; background: #FFFFFF; border: 2.5px solid var(--ink);
               border-radius: 4px; padding: 26px 28px 24px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
   #jobPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
               width: 96px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
   #jobPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 22px; margin-bottom: 5px; text-align: center; }
   #jobPanel .job-sub { font-size: 11.5px; color: var(--muted); text-align: center; margin-bottom: 18px; font-weight: 700; }
   #jobList { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 16px 14px; }
-  .job-card { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 15px 14px 13px;
+  .job-card { position: relative; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 3px; padding: 15px 14px 13px;
               cursor: pointer; transform: rotate(-1.2deg); box-shadow: 4px 4px 0 rgba(43,43,43,.13); transition: transform .14s, box-shadow .14s; }
   .job-card:nth-child(2n) { transform: rotate(1.1deg); }
   .job-card:hover { transform: rotate(0) translateY(-6px); box-shadow: 5px 8px 0 rgba(43,43,43,.18); }
@@ -477,14 +742,14 @@
   /* 攒经历 · 三选一 */
   #draftMask { position: fixed; inset: 0; z-index: 36; background: rgba(43,43,43,.62); display: none;
                align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-  #draftPanel { position: relative; width: 100%; max-width: 720px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+  #draftPanel { position: relative; width: 100%; max-width: 720px; margin: auto; background: #FFFFFF; border: 2.5px solid var(--ink);
                 border-radius: 4px; padding: 24px 26px 20px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
   #draftPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
                 width: 88px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
   #draftPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 21px; text-align: center; margin-bottom: 4px; }
   #draftPanel .draft-sub { font-size: 11.5px; color: var(--muted); text-align: center; margin-bottom: 16px; font-weight: 700; }
   #draftList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .draft-card { position: relative; background: #FFFDF3; border: 2.5px solid var(--ink); border-radius: 3px; padding: 13px 10px 10px;
+  .draft-card { position: relative; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 3px; padding: 13px 10px 10px;
                 cursor: pointer; transform: rotate(-1.4deg); box-shadow: 4px 4px 0 rgba(43,43,43,.13); transition: transform .14s, box-shadow .14s; }
   .draft-card:nth-child(2) { transform: rotate(1.2deg); }
   .draft-card:hover { transform: rotate(0) translateY(-6px); box-shadow: 5px 9px 0 rgba(43,43,43,.2); }
@@ -498,7 +763,7 @@
   /* 换卡 · 弃牌层 */
   #deckMask { position: fixed; inset: 0; z-index: 37; background: rgba(43,43,43,.66); display: none;
               align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-  #deckPanel { position: relative; width: 100%; max-width: 760px; margin: auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+  #deckPanel { position: relative; width: 100%; max-width: 760px; margin: auto; background: #FFFFFF; border: 2.5px solid var(--ink);
                border-radius: 4px; padding: 22px 24px 18px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
   #deckPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(2deg);
                width: 88px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
@@ -506,7 +771,7 @@
   #deckPanel .draft-sub { font-size: 11.5px; color: #5f5a4e; text-align: center; margin-bottom: 14px; font-weight: 700; line-height: 1.6; }
   #deckPanel .draft-sub b { color: var(--seal-red); font-size: 13px; }
   #deckList { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; max-height: 46vh; overflow-y: auto; padding: 4px 2px; }
-  .deck-chip { position: relative; display: flex; align-items: center; gap: 6px; background: #FFFDF3; border: 2.5px solid var(--ink);
+  .deck-chip { position: relative; display: flex; align-items: center; gap: 6px; background: #FFFFFF; border: 2.5px solid var(--ink);
                border-radius: 3px; padding: 7px 11px 7px 8px; cursor: pointer; box-shadow: 2px 2px 0 rgba(43,43,43,.14);
                transition: transform .12s, box-shadow .12s; }
   .deck-chip:nth-child(2n) { transform: rotate(1deg); }
@@ -519,7 +784,7 @@
   .dch-name { font-size: 12.5px; font-weight: 800; }
   .dch-type { font-size: 9.5px; font-weight: 800; color: #7a7364; }
   .dch-extra { font-size: 10px; font-weight: 800; color: var(--seal-red); }
-  #deckCancel { display: block; margin: 0 auto; border: 2px solid var(--ink); background: #FFFDF3; border-radius: 6px;
+  #deckCancel { display: block; margin: 0 auto; border: 2px solid var(--ink); background: #FFFFFF; border-radius: 6px;
                 padding: 8px 20px; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--ink); }
   #deckCancel:hover { background: #F0E8D0; }
   .dc-type { display: inline-block; font-size: 9.5px; font-weight: 800; background: #F0E8D0; border: 1.5px solid rgba(43,43,43,.5);
@@ -539,6 +804,1081 @@
   #toast.warn { background: var(--seal-red); }
   #screenOverlay #content::before { content: ''; position: absolute; top: -13px; left: 50%; transform: translateX(-50%) rotate(-2deg);
       width: 92px; height: 22px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+
+  /* ══════════════════════════════════════════════════════════
+     v6 暗色主题覆盖：子页面与主界面统一
+     主界面是暗调冷灰场景, 子页面原本是白纸手账风(用户已否掉手账风),
+     这里统一到同一套: 深蓝灰底 + 冷青高光 + 细描边, 不再是白卡片。
+     ══════════════════════════════════════════════════════════ */
+  :root {
+    --panel: #1B2029; --panel-2: #232A35; --panel-3: #2B333F;
+    --line-cold: rgba(150,190,225,.22);
+    --txt: #DCE7F2; --txt-dim: #92A6BC;
+  }
+
+  /* ── 遮罩层 ── */
+  #screenOverlay { background: rgba(8,11,16,.72); backdrop-filter: blur(3px); }
+  #screenOverlay #content {
+    background: linear-gradient(180deg, #1E242E 0%, #191E27 100%);
+    border: 1px solid var(--line-cold); border-radius: 10px;
+    padding: 22px 24px 20px; transform: none;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(180,215,245,.07);
+  }
+  /* 去掉手账风的胶带装饰 */
+  #screenOverlay #content::before { display: none; }
+  #screenClose {
+    background: rgba(140,190,230,.12); color: #CFE2F4;
+    border: 1px solid rgba(150,200,240,.34); border-radius: 8px;
+  }
+  #screenClose:hover { background: rgba(140,190,230,.24); }
+  #screenTitle { color: #E4EFF9; }
+
+  /* ── 通用文字 ── */
+  #content, #content * { color: var(--txt); }
+  .sec h3 { color: #CFE2F4; border-bottom-color: var(--line-cold); }
+  .muted, .hint, .sec .hint { color: var(--txt-dim); }
+
+  /* ── 面板/卡片 ── */
+  .memo {
+    background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+    border: 1px solid var(--line-cold); border-radius: 9px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(180,215,245,.06);
+  }
+  .memo:hover { border-color: rgba(140,200,240,.45); box-shadow: 0 6px 20px rgba(0,0,0,.42); }
+  .memo.disabled { opacity: .42; }
+  .memo-title, .memo-head { color: #E4EFF9; }
+  .memo-desc { color: var(--txt-dim); }
+  .lane { border-bottom-color: rgba(150,190,225,.12); }
+  .lane.rec { border-left-color: rgba(88,196,224,.65); }
+
+  /* ── 按钮 ── */
+  #btnEndDay { background: rgba(88,196,224,.22); color: #CFF2FC; border: 1px solid rgba(110,215,240,.5); box-shadow: none; }
+  #btnEndDay:hover:not(:disabled) { background: rgba(88,196,224,.34); }
+  #btnEndDay:disabled { opacity: .35; }
+  .mini-btn, .btn-sm, .sbtn {
+    background: rgba(140,190,230,.13); color: #CFE2F4;
+    border: 1px solid rgba(150,200,240,.30); border-radius: 7px;
+  }
+  .mini-btn:hover, .btn-sm:hover, .sbtn:hover { background: rgba(140,190,230,.24); }
+
+  /* ── 岗位/公司条目 ── */
+  .job-card, .company-card, .comp-card {
+    background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+    border: 1px solid var(--line-cold); border-radius: 9px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.30); transform: none;
+  }
+  .job-card:nth-child(2n) { transform: none; }
+  .job-card:hover { transform: translateY(-3px); border-color: rgba(140,200,240,.48); box-shadow: 0 8px 22px rgba(0,0,0,.40); }
+  .jc-name { color: #E8F2FB; }
+  .jc-tier, .cc-tier, .tier-tag {
+    background: rgba(88,196,224,.20); border: 1px solid rgba(110,215,240,.45); color: #A9E9F8;
+  }
+  .jc-line, .cc-line { color: var(--txt-dim); }
+
+  /* ── 岗位选择弹窗(开场) ── */
+  #jobMask { background: rgba(8,11,16,.78); }
+  #jobPanel {
+    background: linear-gradient(180deg, #1E242E 0%, #191E27 100%);
+    border: 1px solid var(--line-cold); border-radius: 12px;
+    box-shadow: 0 22px 60px rgba(0,0,0,.60); transform: none; padding: 26px 28px 24px;
+  }
+  #jobPanel::before { display: none; }
+  #jobPanel h2 { color: #E8F2FB; }
+  #jobPanel .job-sub { color: var(--txt-dim); }
+
+  /* ── 顶部状态条 ── */
+  .topbar {
+    background: rgba(12,16,22,.72); border-color: rgba(150,180,210,.16);
+  }
+  h1 { color: #E4EFF9; }
+  .seal { color: #7FD6E8; border-color: rgba(127,214,232,.65); }
+  .stat { background: rgba(140,190,230,.10); border-color: var(--line-cold); box-shadow: none; }
+  .stat .l { color: var(--txt-dim); }
+  .stat .v { color: #E4EFF9; }
+  .energy-dots i { border-color: rgba(150,200,240,.5); }
+  .mood { color: #B9CFE4; }
+  .stat-line { color: #8FA6BD; }
+
+  /* ── 战斗面板 ── */
+  #battlePanel {
+    background: linear-gradient(180deg, rgba(24,29,38,.96) 0%, rgba(18,22,29,.97) 100%);
+    border-color: rgba(150,190,225,.20);
+  }
+  .b-top, .b-stage, .b-tools { border-color: rgba(150,190,225,.14); }
+  .b-name { color: #E4EFF9; }
+  .b-mech { color: var(--txt-dim); }
+  .b-chip { background: rgba(140,190,230,.10); border-color: rgba(150,200,240,.26); color: #CFE2F4; }
+  .b-chip .ico img { filter: brightness(1.15) saturate(.9); }
+  .b-btn, .btools-btn {
+    background: rgba(140,190,230,.13); color: #CFE2F4;
+    border: 1px solid rgba(150,200,240,.32);
+  }
+  .b-btn:hover, .btools-btn:hover { background: rgba(140,190,230,.24); }
+  .b-quit { background: rgba(140,190,230,.13); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+
+  /* ── 提示条 ── */
+  #toast { background: rgba(30,38,48,.96); border: 1px solid rgba(150,200,240,.30); color: #E4EFF9; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #toast.warn { background: rgba(120,52,60,.94); border-color: rgba(220,140,150,.4); }
+
+  /* ── 卡牌：保持原有浅色(卡牌是"道具", 白底可读性更好), 但描边转冷 ── */
+  .card, .deck-chip { border-color: rgba(120,150,180,.45); }
+
+  /* ── 遮罩类通用 ── */
+  #peekMask, #deckMask, #draftMask { background: rgba(8,11,16,.76); }
+  #peekPanel, #deckPanel, #draftPanel {
+    background: linear-gradient(180deg, #1E242E 0%, #191E27 100%);
+    border-color: var(--line-cold); box-shadow: 0 18px 50px rgba(0,0,0,.55); transform: none;
+  }
+
+  /* ── 暗色主题补齐: 弹窗 / 战斗条 / 海报 / 便条 ───────────── */
+  /* 引导弹窗 */
+  #guideMask { background: rgba(8,11,16,.78); }
+  #guidePanel, #panel {
+    background: linear-gradient(180deg, #1E242E 0%, #191E27 100%);
+    border: 1px solid var(--line-cold); border-radius: 12px;
+    box-shadow: 0 22px 60px rgba(0,0,0,.62); transform: none;
+  }
+  #guidePanel::before, #panel::before { display: none; }
+  #guidePanel h2, #panel h2 { color: #E8F2FB; }
+  #guidePanel p, #panel p { color: var(--txt-dim); }
+  #guidePrev, #guideNext, .g-btns button {
+    background: rgba(140,190,230,.13); color: #CFE2F4;
+    border: 1px solid rgba(150,200,240,.32); border-radius: 8px;
+  }
+  #guidePrev { background: rgba(140,190,230,.08); }
+  #guideNext { background: rgba(88,196,224,.28) !important; color: #D6F6FE !important;
+               border-color: rgba(120,220,242,.55) !important; }
+  #guideNext:hover { background: rgba(88,196,224,.42) !important; }
+  .g-btns button:hover { background: rgba(140,190,230,.26); }
+
+  /* 猜题 / 预读 */
+  #guessPanel, #peekPanel {
+    background: linear-gradient(180deg, #1E242E 0%, #191E27 100%);
+    border: 1px solid var(--line-cold); border-radius: 12px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.58); transform: none;
+  }
+  .g-title { color: #E4EFF9; }
+
+  /* 招募海报 */
+  .poster {
+    background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+    border: 1px solid var(--line-cold); border-radius: 9px;
+    box-shadow: 0 5px 16px rgba(0,0,0,.34); transform: none;
+  }
+  .poster:hover { transform: translateY(-3px); border-color: rgba(140,200,240,.48); box-shadow: 0 9px 24px rgba(0,0,0,.44); }
+  .p-tier {
+    background: rgba(88,196,224,.20); border: 1px solid rgba(110,215,240,.45);
+    color: #A9E9F8; border-radius: 5px;
+  }
+  .poster .p-name { color: #E8F2FB; }
+  .poster .p-line, .poster .p-meta { color: var(--txt-dim); }
+
+  /* offer 便条 */
+  .offer-note {
+    background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+    border: 1px solid var(--line-cold); border-radius: 9px;
+    box-shadow: 0 5px 16px rgba(0,0,0,.32); transform: none;
+  }
+  .offer-note .on-name { color: #E8F2FB; }
+  .offer-note .on-line { color: var(--txt-dim); }
+
+  /* 战斗条 */
+  .b-quit { background: rgba(140,190,230,.13); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+  .b-action { background: rgba(200,110,120,.18); border-color: rgba(220,140,150,.45); color: #F0C4C8; }
+  .b-chip { background: rgba(140,190,230,.10); border-color: rgba(150,200,240,.26); color: #CFE2F4; }
+  .b-tool { background: rgba(140,190,230,.13); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+  .b-tool:hover { background: rgba(140,190,230,.26); }
+  .b-stage .barwrap { background: rgba(20,26,34,.80); border-color: rgba(150,190,225,.30); }
+  .b-stat { background: rgba(140,190,230,.10); border-color: rgba(150,200,240,.26); color: #CFE2F4; }
+  .b-stage { background: rgba(16,20,27,.42); border-radius: 8px; }
+  .b-forecast .fc { color: var(--txt-dim); }
+
+  /* HUD 头像 */
+  .hud-avatar { background: rgba(140,190,230,.14); border-color: rgba(150,200,240,.34); }
+  .hud-avatar svg { stroke: #CFE2F4 !important; }
+  .hud-avatar svg circle[fill], .hud-avatar svg path[fill] { fill: #CFE2F4 !important; }
+
+  /* 卡牌与顶部小件 */
+  .bc .bcost { background: rgba(30,38,48,.92); border-color: rgba(150,200,240,.45); color: #CFE2F4; }
+  .topbtns button { background: rgba(140,190,230,.13); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+  .stat-card { background: rgba(140,190,230,.10); border-color: var(--line-cold); }
+
+  /* ── 公司卡片内部元素: 深底适配 ─────────────────────── */
+  .p-tier { color: #08202B !important; border-color: rgba(10,25,35,.5) !important; }
+  .poster.top .p-tier { background: #7FD6C2 !important; color: #08202B !important; }
+  .poster.big .p-tier  { background: #A78BFA !important; color: #16102B !important; }
+  .poster.mid .p-tier  { background: #74A9E8 !important; color: #0A1A2C !important; }
+  .poster.small .p-tier{ background: #9FB0C4 !important; color: #101A24 !important; }
+
+  .p-limit { background: rgba(200,90,100,.28); border-color: rgba(220,130,140,.55); color: #F2C2C6; }
+  .poster.limited { box-shadow: 0 5px 18px rgba(180,70,80,.28); }
+
+  .p-mech { color: var(--txt-dim); border-top-color: rgba(150,190,225,.16); }
+  .poster.top .p-mech { color: #A8BED2; border-top-color: rgba(150,190,225,.20); }
+  .p-hire { color: #9FB6CC; }
+  .poster.top .p-hire { color: #A8BED2; }
+
+  /* 疑虑格子: 描边转冷, 填充用红 */
+  .anger b { border-color: rgba(150,190,225,.45); }
+  .anger b.on { background: #C86A78; border-color: rgba(220,140,150,.75); }
+  .poster.top .anger b { border-color: rgba(170,205,235,.50); }
+
+  /* 金币胶囊: 深底 + 冷金边 */
+  .p-coin { background: rgba(214,180,90,.20); border-color: rgba(230,196,110,.55); color: #EBD79A; }
+  .p-coin i { background: #E0C36A; border-color: rgba(240,215,140,.7); }
+
+  /* "招"印章 */
+  /* 倒计时徽章: 冷调细边, 不再是粗红框(视觉太重, 与暗场景打架) */
+  .p-stamp {
+    background: rgba(30,38,48,.90); border: 1px solid rgba(150,190,225,.32);
+    color: #A8C2DA; border-radius: 5px; font-size: 10px; font-weight: 700;
+    transform: none; right: 10px; bottom: 10px; padding: 2px 7px; }
+  .p-stamp.hot {
+    background: rgba(200,90,100,.26); border-color: rgba(220,130,140,.55);
+    color: #F0B8BE; font-weight: 800; }
+  .poster.top .p-stamp { background: rgba(30,38,48,.94); }
+
+  /* 快捷投递按钮 */
+  .p-go {
+    background: rgba(88,196,224,.24); border: 1px solid rgba(110,215,240,.55); color: #BEEEFB;
+  }
+  .p-go:hover { background: rgba(88,196,224,.40); }
+
+  /* ── 清除手账风胶带装饰 ─────────────────────────────
+     胶带是手账风的标志物, 与主界面的冷调场景冲突, 全部去掉 */
+  .poster::before, .memo::before, .offer-note::before { display: none !important; }
+
+  /* 去掉胶带后卡片顶部会空一截, 用上边距补回来 */
+  .poster { padding-top: 13px; }
+  .p-tier { top: 8px; right: 8px; }
+
+  /* ── 今日待办三卡: 暗底 + 冷色左边条(不用整块亮色) ── */
+  .memo {
+    background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+    border: 1px solid var(--line-cold); border-radius: 9px;
+    padding: 16px 15px 14px 18px; transform: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(180,215,245,.06);
+  }
+  .memo:nth-child(2n) { transform: none; margin-top: 0; }
+  .memo:nth-child(3n) { margin-top: 0; }
+  .memo:hover { transform: translateY(-3px); box-shadow: 0 7px 22px rgba(0,0,0,.42); }
+  .memo.disabled:hover { transform: none; }
+  /* 类型色改用左边条 */
+  .memo.yellow, .memo.blue, .memo.green { background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+  /* v9 暖色版(与 foe 暖橙棕/暖金同族) */
+  .memo.yellow { border-left: 3px solid #C9A063; }
+  .memo.blue   { border-left: 3px solid #D6A85E; }
+  .memo.green  { border-left: 3px solid #B98A5A; }
+  .memo-name { color: #E4EFF9; }
+  .memo-desc { color: var(--txt-dim); }
+  .memo.disabled { opacity: .40; }
+
+  /* 结束今天按钮 */
+  #btnEndDay {
+    background: linear-gradient(180deg, rgba(88,196,224,.24) 0%, rgba(70,170,200,.18) 100%);
+    border: 1px solid rgba(110,215,240,.48); color: #CFF2FC;
+    box-shadow: none; border-radius: 8px;
+  }
+  #btnEndDay:hover:not(:disabled) { background: rgba(88,196,224,.34); }
+
+  /* ── 战斗卡牌: 浅色卡面压暗到冷调 ─────────────────────
+     卡面底图是 assets/card/bg_*.png(黄/蓝/绿/粉), 在暗色面板上刺眼。
+     不改图片, 用 filter 压暗 + 去饱和, 再叠冷色蒙版统一。 */
+  .bc {
+    background-blend-mode: multiply;
+    /* 只压亮度、保留饱和度 —— 类型色(黄/蓝/绿)必须还能分辨 */
+    filter: brightness(.92) saturate(.92) drop-shadow(2.5px 3px 0 rgba(60,58,50,.32));
+    border-radius: 7px; overflow: visible;
+  }
+  .bc:hover { filter: brightness(1.02) saturate(1.0) drop-shadow(4px 8px 0 rgba(60,58,50,.34)); }
+  .bc.cant { filter: brightness(.72) saturate(.35) grayscale(.55); opacity: .78; }
+  .bc .btype { color: #C6DCF0; opacity: .92; }
+  .bc .bname { color: #E8F2FB; }
+  .bc .bshort { color: #A8C0D6; }
+
+  /* 卡牌底色改冷调底(滤镜后的 fallback) */
+  .bc.show   { background-color: #6E7A54; }
+  .bc.mind   { background-color: #465C7E; }
+  .bc.skill  { background-color: #3E686A; }
+  .bc.status { background-color: #5C5878; }
+
+  /* 结束回合 / 抽牌按钮 */
+  #bEndTurn {
+    background: linear-gradient(180deg, rgba(88,196,224,.26) 0%, rgba(70,170,200,.20) 100%) !important;
+    border: 1px solid rgba(110,215,240,.50); color: #CFF2FC !important;
+    box-shadow: none; border-radius: 8px;
+  }
+  #bEndTurn:hover { background: rgba(88,196,224,.38) !important; }
+  #bNext, #bEnd, .b-next {
+    background: linear-gradient(180deg, rgba(88,196,224,.26) 0%, rgba(70,170,200,.20) 100%);
+    border: 1px solid rgba(110,215,240,.50); color: #CFF2FC;
+    box-shadow: none; border-radius: 8px;
+  }
+  #bNext:hover, #bEnd:hover, .b-next:hover { background: rgba(88,196,224,.38); }
+  #bPile { background: rgba(140,190,230,.12); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+  .b-tool { background: rgba(140,190,230,.13); border-color: rgba(150,200,240,.32); color: #CFE2F4; }
+
+  /* ── 常驻标签: 必须保证任何主题下都可读 ───────────────── */
+  .desk-obj[data-obj="calendar"] .obj-name,
+  .desk-obj[data-obj="papers"] .obj-name {
+    background: rgba(250,250,247,.90) !important;
+    color: #3A3A34 !important;
+    border: 1px solid rgba(120,116,106,.34) !important;
+    box-shadow: 0 2px 6px rgba(60,58,52,.20) !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.65) !important;
+    font-weight: 900; letter-spacing: 1px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.45);
+  }
+  .desk-obj:hover .obj-name {
+    background: rgba(20,28,40,.94) !important;
+    color: #E8F2FB !important;
+    border-color: rgba(150,210,245,.55) !important;
+  }
+
+  /* ── 结算页「再来一季」: 冷调主按钮 ───────────────────── */
+  #again {
+    background: linear-gradient(180deg, rgba(88,196,224,.30) 0%, rgba(70,170,200,.22) 100%) !important;
+    color: #D6F6FE !important;
+    border: 1px solid rgba(120,220,242,.55) !important;
+    box-shadow: 0 4px 16px rgba(0,0,0,.40) !important;
+    border-radius: 8px; padding: 11px 28px; font-weight: 800;
+  }
+  #again:hover { background: rgba(88,196,224,.44) !important; }
+
+  /* 结算面板文字 */
+  #panel .r-title, #panel .rank-txt { color: #E8F2FB !important; }
+  #panel .r-line { color: var(--txt-dim) !important; }
+  #panel .r-score { color: #9EE7F7 !important; }
+
+  /* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════
+     与子页面同一套视觉语言(暗色卡片 + 冷青高光), 尺寸用 % 定位,
+     配合 matrix3d 投影一起跟着屏幕形状变形。 */
+  .sk-list { position: absolute; left: 5%; right: 5%; top: 19%; bottom: 6%;
+    display: flex; flex-direction: column; gap: 5%; overflow: hidden; }
+
+  /* ── 电脑屏: 公司卡(对应市场页的 .poster) ── */
+  .sk-mrow {
+    flex: 1 1 0; min-height: 0; position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 4%;
+    background: linear-gradient(180deg, rgba(43,50,61,.92) 0%, rgba(30,36,46,.94) 100%);
+    border: 1px solid rgba(150,190,225,.26); border-radius: 6px;
+    padding: 4% 5% 4% 10%; box-shadow: 0 2px 6px rgba(0,0,0,.34), inset 0 1px 0 rgba(180,215,245,.07);
+  }
+  /* 档位色条: 与市场页 p-tier 同色系 */
+  .sk-mrow::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4%;
+    background: #9FB0C4; }
+  .sk-mrow.tier-small::before { background: #9FB0C4; }
+  .sk-mrow.tier-mid::before   { background: #74A9E8; }
+  .sk-mrow.tier-big::before   { background: #A78BFA; }
+  .sk-mrow.tier-top::before   { background: #7FD6C2; }
+  .sk-mrow.tier-top { border-color: rgba(127,214,194,.34); }
+
+  .sk-mname { flex: 1 1 auto; min-width: 0; font-size: clamp(9px, 0.80vw, 13px); font-weight: 900;
+    color: #E4EFF9; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sk-mtier { flex: 0 0 auto; font-size: clamp(6.5px, 0.52vw, 9px); font-weight: 800; color: #A9E9F8;
+    background: rgba(88,196,224,.22); border: 1px solid rgba(110,215,240,.45);
+    border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+  .sk-mrow.tier-top .sk-mtier { background: rgba(127,214,194,.20); border-color: rgba(127,214,194,.45); color: #A9E8DC; }
+  .sk-mrow.tier-big .sk-mtier  { background: rgba(167,139,250,.20); border-color: rgba(167,139,250,.48); color: #CFC0FF; }
+  .sk-mrow.tier-mid .sk-mtier  { background: rgba(116,169,232,.20); border-color: rgba(116,169,232,.48); color: #BBD6F7; }
+  .sk-mrow.tier-small .sk-mtier{ background: rgba(159,176,196,.16); border-color: rgba(159,176,196,.38); color: #C2CCDA; }
+
+  /* 疑虑格: 与市场页 .anger 同款 */
+  .sk-manger { flex: 0 0 auto; display: inline-flex; gap: 1.5px; align-items: flex-end; }
+  .sk-manger b { width: 5px; height: 8px; border: 1px solid rgba(150,190,225,.48); border-radius: 1px; background: transparent; }
+  .sk-manger b.on { background: #C86A78; border-color: rgba(220,140,150,.72); }
+
+  .sk-mfoot { flex: 0 0 auto; display: flex; align-items: center; gap: 4%; width: 92%;
+    position: absolute; left: 8%; bottom: 5%; }
+  .sk-mcoin { font-size: clamp(6px, 0.48vw, 8px); font-weight: 800; color: #EBD79A;
+    background: rgba(214,180,90,.18); border: 1px solid rgba(230,196,110,.45);
+    border-radius: 99px; padding: 0 5px; white-space: nowrap; }
+  /* 剩余天数: 独立定位到卡片右上角, 不跟 footer 挤在一条线上 */
+  .sk-mleft { position: absolute; right: 5%; top: 12%; font-size: clamp(7px, 0.62vw, 10px);
+    font-weight: 800; color: #A8C2DA; white-space: nowrap; }
+  .sk-mleft.hot { color: #F5C4C9; background: rgba(200,90,100,.30);
+    border: 1px solid rgba(220,130,140,.58); border-radius: 3px; padding: 0 4px; }
+
+  /* ── 手机屏: 对局条(对应已投公司页的 .race) ── */
+  .sk-crow { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(43,50,61,.92) 0%, rgba(30,36,46,.94) 100%);
+    border: 1px solid rgba(150,190,225,.24); border-radius: 5px;
+    padding: 6% 7%; display: flex; flex-direction: column; gap: 6%;
+    box-shadow: 0 2px 6px rgba(0,0,0,.32), inset 0 1px 0 rgba(180,215,245,.06); }
+  .sk-cname2 { font-size: clamp(6.5px, 0.56vw, 9px); font-weight: 900; color: #E4EFF9;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .2px; }
+  .sk-cbar { position: relative; height: 7%; min-height: 3px; border-radius: 99px;
+    background: rgba(20,26,34,.85); border: 1px solid rgba(150,190,225,.22); overflow: hidden; }
+  .sk-cbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .sk-cbar i.me { background: linear-gradient(90deg, rgba(88,196,224,.55), rgba(88,196,224,.85)); }
+  .sk-cbar i.hr { background: linear-gradient(90deg, rgba(214,180,90,.45), rgba(214,180,90,.75)); }
+  .sk-cgo { position: absolute; right: 6%; bottom: 5%; font-size: clamp(6px, 0.48vw, 8px); font-weight: 800;
+    color: #BEEEFB; background: rgba(88,196,224,.24); border: 1px solid rgba(110,215,240,.55);
+    border-radius: 3px; padding: 1px 5px; white-space: nowrap; }
+  .sk-cnum { position: absolute; right: 6%; top: 5%; font-size: clamp(6px, 0.48vw, 8px);
+    font-weight: 700; color: #9FB6CC; white-space: nowrap; }
+
+  /* 空态 */
+  .sk-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(6.5px, 0.56vw, 9px); color: #8FA6BD; text-align: center; padding: 8%; line-height: 1.6; }
+
+  /* ══════════════════════════════════════════════════════════
+     v9 色调统一: 全部子页面/屏幕 UI 对齐面试官立绘
+     foe 实测: 中间调 R-B≈+19, 暗部 -4, 亮部 +2
+               强调色 = 暖橙棕(180,117,72) / 暖金黄(176,141,86)
+     旧版子页面全是冷青(强调 #58C4E0, R-B=-136) -> 与面试官不是一套东西
+     ══════════════════════════════════════════════════════════ */
+  :root {
+    /* 中性微暖灰阶(面板/描边/文字) */
+    --panel:   #1E1E20;   /* R-B = -2 */
+    --panel-2: #262624;   /* R-B = +2 */
+    --panel-3: #2E2D2A;   /* R-B = +4 */
+    --line-warm: rgba(206,196,178,.22);
+    --txt:      #E4E0D6;  /* R-B = +14 */
+    --txt-dim:  #A09C92;  /* R-B = +14 */
+    /* 强调色: 暖琥珀金(foe folder 176,141,86) */
+    --accent:      #D6A85E;
+    --accent-soft: rgba(214,168,94,.16);
+    --accent-line: rgba(214,168,94,.45);
+    --accent-txt:  #F0D5A4;
+    /* 警示红: 调暖(与 foe seal/redpen 同族) */
+    --warn:      #C8746A;
+    --warn-soft: rgba(200,116,106,.18);
+  }
+
+  /* ── 遮罩与面板底 ── */
+  #screenOverlay { background: rgba(14,13,12,.74); backdrop-filter: blur(3px); }
+  #screenOverlay #content {
+    background: linear-gradient(180deg, #262523 0%, #1D1D1E 100%);
+    border: 1px solid var(--line-warm); border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(230,220,200,.06);
+  }
+  #screenClose {
+    background: rgba(214,168,94,.14); color: #E8D5B4;
+    border: 1px solid rgba(214,168,94,.40); border-radius: 8px;
+  }
+  #screenClose:hover { background: rgba(214,168,94,.26); }
+  #screenTitle { color: #E8E2D6; }
+  #content, #content * { color: var(--txt); }
+  .sec h3 { color: #DED8CC; border-bottom-color: var(--line-warm); }
+  .muted, .hint, .sec .hint { color: var(--txt-dim); }
+
+  /* ── 卡片 ── */
+  .memo, .job-card, .company-card, .comp-card, .poster, .offer-note {
+    background: linear-gradient(180deg, #262523 0%, #1E1E1F 100%);
+    border: 1px solid var(--line-warm); border-radius: 9px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(230,220,200,.05);
+  }
+  .memo:hover, .job-card:hover, .poster:hover, .offer-note:hover {
+    border-color: rgba(214,168,94,.42); box-shadow: 0 7px 20px rgba(0,0,0,.40);
+  }
+  .memo-title, .memo-head, .poster .p-name, .offer-note .on-name, .jc-name { color: #E6E0D4; }
+  .memo-desc, .poster .p-line, .poster .p-meta, .jc-line, .offer-note .on-line { color: var(--txt-dim); }
+
+  /* ── 档位/标签: 暖色系 ── */
+  .p-tier, .jc-tier, .cc-tier, .tier-tag {
+    background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent-txt);
+  }
+  .poster.top .p-tier { background: rgba(122,180,150,.24); border-color: rgba(140,196,166,.48); color: #B6DEC6; }
+  .poster.big .p-tier  { background: rgba(176,132,150,.22); border-color: rgba(190,148,166,.46); color: #E4C4D2; }
+  .poster.mid .p-tier  { background: rgba(150,150,180,.22); border-color: rgba(168,168,196,.44); color: #D2D2E4; }
+  .poster.small .p-tier{ background: rgba(160,152,132,.20); border-color: rgba(180,172,150,.42); color: #D8D0BC; }
+  .sk-mtier { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-txt); }
+  .sk-mrow.tier-top .sk-mtier { background: rgba(122,180,150,.22); border-color: rgba(140,196,166,.46); color: #B6DEC6; }
+  .sk-mrow.tier-big .sk-mtier  { background: rgba(176,132,150,.20); border-color: rgba(190,148,166,.44); color: #E4C4D2; }
+  .sk-mrow.tier-mid .sk-mtier  { background: rgba(150,150,180,.20); border-color: rgba(168,168,196,.42); color: #D2D2E4; }
+  .sk-mrow.tier-small .sk-mtier{ background: rgba(160,152,132,.18); border-color: rgba(180,172,150,.40); color: #D8D0BC; }
+
+  /* ── 按钮 ── */
+  #btnEndDay, #bEndTurn, #again, #guideNext, .p-go, .sk-cgo {
+    background: linear-gradient(180deg, rgba(214,168,94,.30) 0%, rgba(190,146,76,.22) 100%) !important;
+    border: 1px solid rgba(214,168,94,.52) !important; color: #F2DCB4 !important;
+    box-shadow: none; border-radius: 8px;
+  }
+  #btnEndDay:hover:not(:disabled), #bEndTurn:hover, #again:hover, #guideNext:hover,
+  .p-go:hover, .sk-cgo:hover { background: rgba(214,168,94,.44) !important; }
+  .mini-btn, .btn-sm, .sbtn, .b-btn, .btools-btn, .b-tool, .b-quit, .g-btns button, #guidePrev {
+    background: rgba(214,168,94,.13); color: #E0D2B4;
+    border: 1px solid rgba(214,168,94,.32); border-radius: 7px;
+  }
+  .mini-btn:hover, .btn-sm:hover, .sbtn:hover, .b-btn:hover, .btools-btn:hover,
+  .b-tool:hover, .g-btns button:hover, #guidePrev:hover { background: rgba(214,168,94,.26); }
+
+  /* ── 战斗面板 ── */
+  #battlePanel {
+    background: linear-gradient(180deg, rgba(38,37,35,.96) 0%, rgba(29,29,30,.97) 100%);
+    border-color: var(--line-warm);
+  }
+  .b-top, .b-stage, .b-tools { border-color: rgba(206,196,178,.14); }
+  .b-name { color: #E6E0D4; }
+  .b-mech { color: var(--txt-dim); }
+  .b-chip { background: rgba(214,168,94,.12); border-color: rgba(214,168,94,.30); color: #E2D2B0; }
+  .b-btn, .btools-btn { background: rgba(214,168,94,.13); border-color: rgba(214,168,94,.32); color: #E0D2B4; }
+  .b-quit { background: rgba(214,168,94,.13); border-color: rgba(214,168,94,.32); color: #E0D2B4; }
+  .b-action { background: var(--warn-soft); border-color: rgba(200,116,106,.45); color: #EFC0B8; }
+  .b-stage .barwrap { background: rgba(26,25,24,.82); border-color: rgba(206,196,178,.28); }
+  .b-stat { background: rgba(214,168,94,.11); border-color: rgba(214,168,94,.28); color: #E2D2B0; }
+
+  /* ── 顶栏 / HUD ── */
+  .topbar { background: rgba(24,23,22,.74); border-color: rgba(206,196,178,.16); }
+  h1 { color: #E6E0D4; }
+  .seal { color: #E8C88A; border-color: rgba(214,168,94,.62); }
+  .stat { background: rgba(214,168,94,.10); border-color: var(--line-warm); box-shadow: none; }
+  .stat .l { color: var(--txt-dim); }
+  .stat .v { color: #E6E0D4; }
+  .energy-dots i { border-color: rgba(214,168,94,.55); }
+  .mood { color: #C4BEB2; }
+  .stat-line { color: #9E988C; }
+  .hud-count { background: rgba(214,168,94,.14); border-color: rgba(214,168,94,.36); color: #E2CDA4; }
+  .hud-count.zero { background: rgba(160,152,132,.08); border-color: rgba(180,172,150,.20); color: #9E988C; }
+  .hud-avatar { background: rgba(214,168,94,.14); border-color: rgba(214,168,94,.36); }
+  .hud-avatar svg { stroke: #E2D2B4 !important; }
+  .hud-avatar svg circle[fill], .hud-avatar svg path[fill] { fill: #E2D2B4 !important; }
+
+  /* ── 屏幕内 UI(迷你版) ── */
+  .sk-mrow, .sk-crow {
+    background: linear-gradient(180deg, rgba(46,45,42,.94) 0%, rgba(32,32,32,.95) 100%);
+    border-color: rgba(206,196,178,.26);
+    box-shadow: 0 2px 6px rgba(0,0,0,.34), inset 0 1px 0 rgba(230,220,200,.06);
+  }
+  .sk-mrow.tier-top { border-color: rgba(140,196,166,.36); }
+  .sk-mname, .sk-cname2 { color: #E6E0D4; }
+  .sk-h { color: #EEE8DC; text-shadow: 0 0 12px rgba(220,180,110,.55); }
+  .sk-search { background: rgba(214,168,94,.14); border-color: rgba(214,168,94,.38); color: #D8C49E; }
+  .sk-manger b { border-color: rgba(206,196,178,.46); }
+  .sk-manger b.on { background: #C8746A; border-color: rgba(210,140,132,.72); }
+  .sk-mcoin { color: #E8CE96; background: rgba(214,168,94,.18); border-color: rgba(214,168,94,.45); }
+  .sk-mleft { color: #B0AAA0; }
+  .sk-mleft.hot { color: #F0C2BA; background: rgba(200,116,106,.30); border-color: rgba(200,116,106,.58); }
+  .sk-cbar { background: rgba(26,25,24,.85); border-color: rgba(206,196,178,.24); }
+  .sk-cbar i.me { background: linear-gradient(90deg, rgba(214,168,94,.55), rgba(214,168,94,.85)); }
+  .sk-cbar i.hr { background: linear-gradient(90deg, rgba(160,152,132,.45), rgba(160,152,132,.75)); }
+  .sk-cnum { color: #B0AAA0; }
+  .sk-empty { color: #9E988C; }
+
+  /* ── 其它 ── */
+  .p-limit { background: var(--warn-soft); border-color: rgba(200,116,106,.52); color: #EFC0B8; }
+  .p-stamp { background: rgba(30,29,28,.92); border-color: rgba(200,116,106,.62); color: #E4AEA4; }
+  .p-mech { color: var(--txt-dim); border-top-color: rgba(206,196,178,.16); }
+  .p-hire { color: #A8A296; }
+  .anger b { border-color: rgba(206,196,178,.46); }
+  .anger b.on { background: #C8746A; border-color: rgba(210,140,132,.72); }
+  .p-coin { color: #E8CE96; background: rgba(214,168,94,.18); border-color: rgba(214,168,94,.45); }
+  .p-coin i { background: #D6A85E; border-color: rgba(232,206,150,.7); }
+  #toast { background: rgba(38,37,35,.96); border-color: rgba(214,168,94,.34); color: #E6E0D4; }
+  #toast.warn { background: rgba(74,40,36,.95); border-color: rgba(200,116,106,.45); }
+  .bc .bcost { background: rgba(34,33,31,.94); border-color: rgba(214,168,94,.45); color: #E2CDA4; }
+  .topbtns button { background: rgba(214,168,94,.13); border-color: rgba(214,168,94,.32); color: #E0D2B4; }
+  .stat-card { background: rgba(214,168,94,.10); border-color: var(--line-warm); }
+
+  /* ── v9 档位标签暖色版(放在最后, 覆盖前面的冷色规则) ── */
+  .p-tier, .poster .p-tier {
+    background: rgba(160,152,132,.24) !important;
+    border: 1px solid rgba(180,172,150,.46) !important;
+    color: #DAD2BE !important; }
+  .poster.top .p-tier { background: rgba(122,180,150,.26) !important;
+    border-color: rgba(140,196,166,.52) !important; color: #BEE2CC !important; }
+  .poster.big .p-tier  { background: rgba(176,132,150,.24) !important;
+    border-color: rgba(190,148,166,.50) !important; color: #E8CCDA !important; }
+  .poster.mid .p-tier  { background: rgba(214,168,94,.24) !important;
+    border-color: rgba(214,168,94,.50) !important; color: #EED6A8 !important; }
+  .poster.small .p-tier{ background: rgba(160,152,132,.22) !important;
+    border-color: rgba(180,172,150,.44) !important; color: #DAD2BE !important; }
+  .jc-tier, .cc-tier, .tier-tag {
+    background: rgba(214,168,94,.22) !important;
+    border: 1px solid rgba(214,168,94,.48) !important; color: #EED6A8 !important; }
+  .sec h3::before { background: #C4B08A !important; border-color: rgba(60,52,40,.55) !important; }
+
+  /* ── v9 剩余冷色收尾 ───────────────────────────────
+     战斗进度条/密封章/提示等零散冷色统一到暖系 */
+  .b-stage .bar.doubt, .bar.doubt { background: linear-gradient(90deg, #C08A48, #D6A85E) !important; }
+  .b-stage .bar.me { background: linear-gradient(90deg, #A8754A, #C08A5E) !important; }
+  .b-stage .barwrap { background: rgba(26,25,24,.85) !important; border-color: rgba(206,196,178,.30) !important; }
+  .b-stage .barwrap::before, .b-stage .barwrap::after { filter: saturate(.7) brightness(.95); }
+  .b-doubt-text { color: #DED8CC !important; }
+  .b-chip.disc { background: rgba(214,168,94,.20) !important; border-color: rgba(214,168,94,.44) !important; color: #E8D2AA !important; }
+  .strike-tag { background: rgba(200,116,106,.22) !important; border-color: rgba(200,116,106,.46) !important; color: #EFC0B8 !important; }
+  .race-warn { color: #EFC0B8 !important; }
+  .big-badge { background: rgba(214,168,94,.20) !important; border-color: rgba(214,168,94,.46) !important; color: #E8D2AA !important; }
+  .lane-tag { background: rgba(214,168,94,.16) !important; border-color: rgba(214,168,94,.34) !important; color: #DCC79C !important; }
+  .runner.me { background: #D6A85E !important; border-color: rgba(60,52,40,.5) !important; color: #241C10 !important; }
+  .runner.hr { background: #B98A5A !important; border-color: rgba(60,52,40,.5) !important; color: #241C10 !important; }
+  .lane-num { color: var(--txt-dim) !important; }
+  .race-go { background: rgba(214,168,94,.24) !important; border-color: rgba(214,168,94,.50) !important; color: #F0D5A4 !important; }
+  #pendingWrap { background: rgba(200,154,158,.22) !important; border-color: rgba(200,154,158,.45) !important; color: #E8D6D8 !important; }
+  .seal { background: rgba(214,168,94,.16) !important; }
+
+  /* ── v9 收尾: 标签/标题/HUD 的冷色描边与文字 ────────── */
+  .desk-obj .obj-name {
+    border-color: rgba(214,168,94,.40) !important; }
+  .desk-obj[data-obj="calendar"] .obj-name,
+  .desk-obj[data-obj="papers"] .obj-name {
+    border-color: rgba(214,168,94,.42) !important;
+    color: #E8DCC2 !important; }
+  .desk-obj:hover .obj-name {
+    border-color: rgba(120,116,106,.52) !important; color: #24241F !important;
+    text-shadow: none !important;
+    box-shadow: 0 3px 9px rgba(60,58,52,.28) !important; }
+  .desk-obj[data-screen]::before {
+    background: radial-gradient(ellipse at 50% 50%,
+      rgba(230,200,150,.28) 0%, rgba(214,168,94,.14) 42%,
+      rgba(200,150,80,.05) 64%, rgba(200,150,80,0) 80%) !important; }
+  .desk-obj[data-screen] { box-shadow: inset 0 0 34px rgba(220,180,110,.14) !important; }
+  .sk-ch { color: #EED6A8 !important; text-shadow: 0 0 10px rgba(220,180,110,.55) !important; }
+  .sk-cname { color: #E8E0D0 !important; text-shadow: 0 0 9px rgba(220,180,110,.40) !important; }
+  .mod-badge { border-color: rgba(214,168,94,.34) !important; color: #E2CDA4 !important;
+    background: rgba(214,168,94,.12) !important; }
+  .mod-badge.hard { border-color: rgba(200,116,106,.40) !important; color: #EFC0B8 !important;
+    background: rgba(200,116,106,.14) !important; }
+  .mod-badge.easy { border-color: rgba(178,168,132,.44) !important; color: #E6DCBE !important;
+    background: rgba(178,168,132,.14) !important; }
+  .hud-right { border-color: rgba(206,196,178,.16) !important; }
+  .energy-label { color: #A8A296 !important; }
+  .g-title { color: #E6E0D4 !important; }
+  #jobPanel h2, #guidePanel h2, #panel h2 { color: #E8E2D6 !important; }
+  .sk-apply { background: rgba(214,168,94,.32) !important; border-color: rgba(214,168,94,.55) !important;
+    color: #F0D5A4 !important; text-shadow: 0 0 8px rgba(220,180,110,.5) !important; }
+  .sk-cbtns i.on { background: rgba(214,168,94,.45) !important; border-color: rgba(214,168,94,.85) !important; }
+  .sk-avatar { background: rgba(214,168,94,.16) !important; border-color: rgba(214,168,94,.40) !important;
+    box-shadow: 0 0 14px rgba(220,180,110,.30) !important; }
+  .sk-avatar em { background: rgba(226,205,164,.78) !important; }
+  .lane.rec { border-left-color: rgba(214,168,94,.65) !important; }
+  .poster::before { background: rgba(214,168,94,.30) !important; }
+
+  /* ── v9 最后两处: 抽牌堆 / 猜题面板 ─────────────────── */
+  #bPile, #bPile > * { background-color: rgba(214,168,94,.13) !important;
+    background-image: none !important;
+    border-color: rgba(214,168,94,.34) !important; color: #E2D2B4 !important; }
+  #guessPanel, #peekPanel, #deckPanel, #draftPanel, #jobPanel, #panel, #guidePanel {
+    border-color: rgba(206,196,178,.22) !important;
+    background-color: #1E1E20 !important; }
+
+  /* ══════════════════════════════════════════════════════════
+     v10 屏幕内容配色: 暖亮纸面(对齐 foe 立绘中间调 L=167, R-B=+19)
+     旧版是纯黑 #141414 + 冷青 -> 与面试官完全不是一套
+     ══════════════════════════════════════════════════════════ */
+  /* 屏幕玻璃底: 暖暗灰(不是纯黑), 像发光的暖色屏 */
+  .sk-market, .sk-call {
+    background: linear-gradient(160deg, #A2967F 0%, #8E8370 100%) !important;
+  }
+  /* 电脑屏: 标题条用亮纸面 */
+  .sk-bar {
+    background: linear-gradient(180deg, #B3A692 0%, #A2967F 100%) !important;
+    border: 1px solid rgba(240,228,204,.34) !important;
+    border-radius: 5px; padding: 0 5%; height: 15%;
+  }
+  .sk-h { color: #2B2419 !important; text-shadow: none !important; }
+  .sk-search { background: rgba(58,48,34,.24) !important;
+    border-color: rgba(48,40,28,.42) !important; color: #33291C !important; }
+
+  /* 公司卡: 暖纸面 */
+  .sk-mrow {
+    background: linear-gradient(180deg, #BFB29C 0%, #AB9E87 100%) !important;
+    border: 1px solid rgba(246,236,214,.40) !important;
+    box-shadow: 0 2px 7px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,248,232,.30) !important;
+  }
+  .sk-mrow.tier-top { border-color: rgba(168,224,192,.55) !important; }
+  .sk-mname { color: #2E2719 !important; }
+  .sk-mtier { background: rgba(48,40,28,.20) !important;
+    border-color: rgba(48,40,28,.42) !important; color: #33291C !important; }
+  .sk-mrow.tier-top .sk-mtier { background: rgba(28,72,54,.24) !important;
+    border-color: rgba(24,66,48,.46) !important; color: #163A2A !important; }
+  .sk-mrow.tier-big .sk-mtier { background: rgba(74,34,54,.22) !important;
+    border-color: rgba(74,34,54,.44) !important; color: #3E1C2E !important; }
+  .sk-mrow.tier-mid .sk-mtier { background: rgba(48,40,28,.18) !important;
+    border-color: rgba(48,40,28,.40) !important; color: #33291C !important; }
+  .sk-mrow.tier-small .sk-mtier { background: rgba(70,64,50,.18) !important;
+    border-color: rgba(70,64,50,.40) !important; color: #38311F !important; }
+  /* 档位色条: 暖系 */
+  .sk-mrow::before { background: #8C8272 !important; }
+  .sk-mrow.tier-small::before { background: #8C8272 !important; }
+  .sk-mrow.tier-mid::before   { background: #C08A48 !important; }
+  .sk-mrow.tier-big::before   { background: #9A5A70 !important; }
+  .sk-mrow.tier-top::before   { background: #4E8C6E !important; }
+  /* 疑虑格: 纸面上的暖红 */
+  .sk-manger b { border-color: rgba(70,58,40,.55) !important; background: rgba(255,250,238,.30) !important; }
+  .sk-manger b.on { background: #B4554A !important; border-color: #8E3E36 !important; }
+  .sk-mcoin { color: #5A3E14 !important; background: rgba(214,168,94,.42) !important;
+    border-color: rgba(122,84,30,.52) !important; }
+  .sk-mleft { color: #4A4030 !important; }
+  .sk-mleft.hot { color: #7E2E26 !important; background: rgba(180,85,74,.30) !important;
+    border-color: rgba(140,62,54,.55) !important; }
+
+  /* 手机屏: 对局条 */
+  .sk-crow {
+    background: linear-gradient(180deg, #BFB29C 0%, #AB9E87 100%) !important;
+    border: 1px solid rgba(246,236,214,.40) !important;
+    box-shadow: 0 2px 7px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,248,232,.30) !important;
+  }
+  .sk-cname2 { color: #2E2719 !important; }
+  .sk-ch { color: #E8DCC0 !important; text-shadow: 0 0 10px rgba(0,0,0,.55) !important; }
+  .sk-cbar { background: rgba(58,50,38,.30) !important; border-color: rgba(70,58,40,.42) !important; }
+  .sk-cbar i.me { background: linear-gradient(90deg, #C08A48, #D6A85E) !important; }
+  .sk-cbar i.hr { background: linear-gradient(90deg, #7E7566, #9A9182) !important; }
+  .sk-cnum { color: #4A4030 !important; }
+  .sk-cgo { color: #2E2719 !important; background: rgba(214,168,94,.42) !important;
+    border-color: rgba(122,84,30,.55) !important; }
+  .sk-empty { color: #C8BCA4 !important; }
+
+  /* ── v11 战斗页背景暖化(原为纯黑) ──────────────────── */
+  #battlePanel {
+    background: linear-gradient(180deg, rgba(42,38,33,.97) 0%, rgba(32,29,25,.98) 100%) !important;
+  }
+  .b-stage {
+    background: radial-gradient(ellipse at 50% 42%, rgba(78,66,52,.55) 0%, rgba(48,42,34,.30) 58%, rgba(32,29,25,0) 100%) !important;
+  }
+  .b-stage .barwrap::before, .b-stage .barwrap::after { filter: saturate(.85) brightness(.96); }
+
+  /* ── v11 卡牌文字暖化(原为 v6 的冷青白) ─────────────── */
+  .bc .btype { color: #E4D5B2 !important; }
+  .bc .bname { color: #F4EDDA !important; text-shadow: 0 1px 2px rgba(40,28,12,.35); }
+  .bc .bshort { color: #CFC2A6 !important; }
+  .bc .bcost { background: rgba(46,38,28,.94) !important;
+    border-color: rgba(214,168,94,.50) !important; color: #F0D9A8 !important; }
+  .bc { background-blend-mode: multiply; }
+  .bc .bname, .bc .bshort, .bc .btype { text-shadow: 0 1px 2px rgba(45,32,14,.30); }
+
+  /* ── v11 卡牌底色: 用暖色 overlay 压过图片底色 ──────────
+     不依赖 bg_*.png 的实际像素(图片可能被缓存/被覆盖),
+     用伪元素叠一层暖色, 保证任何情况下都是暖调。
+     multiply 混合: 底图 × 暖色层 = 暖色底。 */
+  .bc { position: relative; isolation: isolate; }
+  .bc::before {
+    content: ''; position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(165deg, rgba(150,124,78,.42) 0%, rgba(122,100,64,.34) 100%);
+    mix-blend-mode: multiply; pointer-events: none; border-radius: inherit;
+  }
+  .bc > * { position: relative; z-index: 1; }
+  /* 状态牌偏橄榄、技能偏芥末、 展示偏金、心态偏赤陶 —— 都暖 */
+  .bc.show   { background-color: #6E5B32 !important; }
+  .bc.mind   { background-color: #6B4438 !important; }
+  .bc.skill  { background-color: #6A5C2E !important; }
+  .bc.status { background-color: #6E4A44 !important; }
+
+  /* ── v15 屏幕 UI 降亮: 让它沉进场景, 不要"贴纸感" ──────
+     场景已调暖(R-B +17.5, L50=121), 屏幕内容若太亮太黄会跳出来。
+     目标: 屏幕内容 L 降到 100~135, 与场景同一亮度带, 但保持暖色相。 */
+  .sk-market, .sk-call {
+    background: linear-gradient(160deg, #7E7466 0%, #6C6356 100%) !important;
+  }
+  .sk-bar {
+    background: linear-gradient(180deg, #8E8370 0%, #7E7466 100%) !important;
+    border: 1px solid rgba(232,220,196,.30) !important;
+  }
+  .sk-mrow, .sk-crow {
+    background: linear-gradient(180deg, #968B77 0%, #877C69 100%) !important;
+    border: 1px solid rgba(238,228,206,.34) !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,.42), inset 0 1px 0 rgba(250,242,224,.22) !important;
+  }
+  .sk-mname, .sk-cname2 { color: #2E2719 !important; }
+  .sk-h { color: #2B2419 !important; }
+  .sk-search { background: rgba(48,40,28,.26) !important;
+    border-color: rgba(44,36,24,.44) !important; color: #33291C !important; }
+
+  /* ── v15 全局冷白/半透明白底 -> 暖白/暖底 ──────────────
+     body 的 color 是所有元素的继承源, 冷白 #E8EFF7 会让整页偏蓝。
+     半透明白底叠在暗色上也会显蓝, 一并改暖。 */
+  body, #app, .titlebar, .desk-surface, .desk {
+    color: #3A3A34 !important;
+  }
+  /* 顶栏/HUD 是深色 UI 框架, 文字保持暖白 */
+  .topbar, .hud, .hud-right { color: #EFE9DC !important; }
+  .day-title, .hud-score, .energy-dots, .dot.on { color: #EFE9DC !important; }
+  .obj-name { color: #3A3A34 !important; }
+  .scr-fit.sk-ui { color: #EFE9DC !important; }
+  .mod-badge {
+    background: rgba(214,168,94,.16) !important;
+    color: #E8D5AE !important;
+    border-color: rgba(214,168,94,.40) !important;
+  }
+  .mod-badge.hard {
+    background: rgba(200,116,106,.18) !important;
+    color: #F0C4BA !important; border-color: rgba(200,116,106,.46) !important;
+  }
+  .mod-badge.easy {
+    background: rgba(178,168,132,.18) !important;
+    color: #E8DCBE !important; border-color: rgba(178,168,132,.46) !important;
+  }
+  .hud-count {
+    background: rgba(214,168,94,.16) !important;
+    border-color: rgba(214,168,94,.38) !important;
+    color: #E8D5AE !important;
+  }
+  .hud-avatar {
+    background: rgba(214,168,94,.16) !important;
+    border-color: rgba(214,168,94,.38) !important;
+  }
+  .hud-avatar svg { stroke: #E8D5AE !important; }
+  .hud-avatar svg circle[fill], .hud-avatar svg path[fill] { fill: #E8D5AE !important; }
+  .seal { background: rgba(214,168,94,.18) !important; color: #E8C88A !important; }
+  .energy-dots i { border-color: rgba(214,168,94,.58) !important; }
+
+  /* v15 剩余: border-color:currentColor 继承冷白的那几个 */
+  .dot.on { border-color: #EFE9DC !important; color: #EFE9DC !important; }
+  .b-mech, .b-limit, #draftSkip, #deckCancel {
+    color: #EFE9DC !important; border-color: rgba(239,233,220,.30) !important;
+  }
+  .b-mech { color: #B8AE9C !important; }
+
+  /* ── v17 屏幕内容: 浅色系 + 低饱和(不要土黄) ──────────────
+     场景已改成浅中性灰(L162 R-B+5), 屏幕内容同步提亮,
+     靠边框/阴影拉开层次, 不靠明度差。 */
+  .sk-market, .sk-call {
+    background: linear-gradient(160deg, #B2B2AF 0%, #A2A29F 100%) !important;
+  }
+  .sk-bar {
+    background: linear-gradient(180deg, #D8D8D5 0%, #C9C9C6 100%) !important;
+    border: 1px solid rgba(255,255,252,.55) !important;
+  }
+  .sk-mrow, .sk-crow {
+    background: linear-gradient(180deg, #E7E7E4 0%, #D8D8D5 100%) !important;
+    border: 1px solid rgba(255,255,252,.62) !important;
+    box-shadow: 0 2px 5px rgba(60,58,52,.28), inset 0 1px 0 rgba(255,255,255,.55) !important;
+  }
+  .sk-mname, .sk-cname2 { color: #2E2E2B !important; }
+  .sk-h { color: #262624 !important; }
+  .sk-search { background: rgba(90,88,82,.10) !important;
+    border-color: rgba(90,88,82,.32) !important; color: #3A3A36 !important; }
+  .sk-mtier { background: rgba(70,68,62,.14) !important;
+    border-color: rgba(70,68,62,.34) !important; color: #35352F !important; }
+  .sk-mrow.tier-top .sk-mtier { background: rgba(44,92,68,.16) !important;
+    border-color: rgba(44,92,68,.38) !important; color: #1E4433 !important; }
+  .sk-mrow.tier-big .sk-mtier { background: rgba(96,44,64,.14) !important;
+    border-color: rgba(96,44,64,.34) !important; color: #4A2136 !important; }
+  .sk-mrow.tier-mid .sk-mtier { background: rgba(70,68,62,.12) !important;
+    border-color: rgba(70,68,62,.30) !important; color: #35352F !important; }
+  .sk-mrow.tier-small .sk-mtier { background: rgba(70,68,62,.10) !important;
+    border-color: rgba(70,68,62,.28) !important; color: #35352F !important; }
+  /* 档位色条用 border-left: 伪元素是直角, 在圆角卡片边缘会突出 */
+  .sk-mrow { border-left: 5px solid #9A9A96 !important; padding-left: 9% !important; }
+  .sk-mrow.tier-small { border-left-color: #9A9A96 !important; }
+  .sk-mrow.tier-mid   { border-left-color: #B08A50 !important; }
+  .sk-mrow.tier-big   { border-left-color: #9A6274 !important; }
+  .sk-mrow.tier-top   { border-left-color: #4E8C6E !important; }
+  .sk-manger b { border-color: rgba(80,78,70,.50) !important; background: rgba(255,255,255,.40) !important; }
+  .sk-manger b.on { background: #B4554A !important; border-color: #8E3E36 !important; }
+  .sk-mcoin { color: #5A3E14 !important; background: rgba(214,168,94,.34) !important;
+    border-color: rgba(122,84,30,.42) !important; }
+  .sk-mleft { color: #4A4A44 !important; }
+  .sk-mleft.hot { color: #7E2E26 !important; background: rgba(180,85,74,.24) !important;
+    border-color: rgba(140,62,54,.46) !important; }
+  .sk-cbar { background: rgba(70,68,62,.22) !important; border-color: rgba(70,68,62,.34) !important; }
+  .sk-cbar i.me { background: linear-gradient(90deg, #B08A50, #C9A46A) !important; }
+  .sk-cbar i.hr { background: linear-gradient(90deg, #94948E, #A8A8A2) !important; }
+  .sk-cnum { color: #4A4A44 !important; }
+  .sk-cgo { color: #2E2E2B !important; background: rgba(214,168,94,.32) !important;
+    border-color: rgba(122,84,30,.46) !important; }
+  .sk-ch { color: #3A3A36 !important; text-shadow: none !important; }
+  .sk-empty { color: #6A6A64 !important; }
+
+  /* ══ v17 最终覆盖: 浅色系场景下的标签与屏幕层次 ══════════
+     放在最后, 覆盖前面 v9/v15 的暖色规则(它们带 !important, 必须更后)。 */
+  .desk-obj[data-obj="calendar"] .obj-name,
+  .desk-obj[data-obj="papers"] .obj-name {
+    background: rgba(252,252,249,.92) !important;
+    color: #38382F !important;
+    border: 1px solid rgba(122,118,106,.38) !important;
+    box-shadow: 0 2px 6px rgba(58,56,50,.22) !important;
+    text-shadow: none !important;
+  }
+  .desk-obj:hover .obj-name {
+    background: rgba(255,255,252,.96) !important;
+    color: #1F1F1B !important;
+    border-color: rgba(122,118,106,.55) !important;
+    box-shadow: 0 3px 10px rgba(58,56,50,.30) !important;
+    text-shadow: none !important;
+  }
+  /* 屏幕: 屏面中灰 + 卡片白, 层次靠明度而不是靠饱和 */
+  .sk-market, .sk-call {
+    background: linear-gradient(160deg, #B2B2AF 0%, #A2A29F 100%) !important;
+  }
+  .sk-bar {
+    background: linear-gradient(180deg, #DCDCD9 0%, #CBCBC8 100%) !important;
+    border: 1px solid rgba(255,255,252,.60) !important;
+  }
+  .sk-mrow, .sk-crow {
+    background: linear-gradient(180deg, #F0F0ED 0%, #E0E0DD 100%) !important;
+    border: 1px solid rgba(255,255,252,.70) !important;
+    box-shadow: 0 2px 6px rgba(50,48,42,.30), inset 0 1px 0 rgba(255,255,255,.60) !important;
+  }
+  .sk-mrow.tier-top { border-color: rgba(78,140,110,.40) !important; }
+  .sk-crow { border-color: rgba(255,255,252,.70) !important; }
+
+  /* ══ v17 战斗页浅色系 ══════════════════════════════════
+     主界面已是浅色系, 战斗页保持深褐会割裂。改成浅灰底 + 深色文字,
+     面试官立绘(深色物体)反而更突出。 */
+  #battlePanel {
+    background: linear-gradient(180deg, rgba(243,243,240,.97) 0%, rgba(231,231,227,.98) 100%) !important;
+    border-color: rgba(122,118,106,.30) !important;
+    box-shadow: 0 18px 50px rgba(40,38,34,.34), inset 0 1px 0 rgba(255,255,255,.7) !important;
+  }
+  .b-stage {
+    background: radial-gradient(ellipse at 50% 42%, rgba(206,206,200,.75) 0%, rgba(186,186,180,.35) 58%, rgba(231,231,227,0) 100%) !important;
+  }
+  .b-stage .barwrap { background: rgba(240,240,236,.90) !important;
+    border-color: rgba(122,118,106,.34) !important; }
+  .b-barrow, .b-top, .b-stats { border-color: rgba(122,118,106,.22) !important; }
+  .b-name, .b-enemy-name { color: #2A2A26 !important; }
+  .b-mech, .b-doubt-text, .b-action { color: #5C5C54 !important; }
+  .b-chip { background: rgba(214,214,208,.75) !important;
+    border-color: rgba(122,118,106,.34) !important; color: #33332E !important; }
+  .b-chip.disc { background: rgba(214,168,94,.28) !important;
+    border-color: rgba(122,84,30,.44) !important; color: #5A3E14 !important; }
+  .b-btn, .btools-btn, .b-tool, .b-quit {
+    background: rgba(240,240,236,.90) !important;
+    border: 1px solid rgba(122,118,106,.36) !important; color: #2E2E29 !important;
+    box-shadow: 0 2px 5px rgba(50,48,42,.16) !important;
+  }
+  .b-btn:hover, .btools-btn:hover, .b-tool:hover { background: #FFFFFF !important; }
+  .b-action { background: rgba(200,116,106,.22) !important;
+    border-color: rgba(200,116,106,.46) !important; color: #7E2E26 !important; }
+  .b-stat { background: rgba(214,214,208,.70) !important;
+    border-color: rgba(122,118,106,.30) !important; color: #33332E !important; }
+  .b-doubt-text { color: #4A4A44 !important; }
+  .bc { border-color: rgba(90,86,76,.30) !important; }
+  .bc .bname { color: #26261F !important; text-shadow: 0 1px 0 rgba(255,255,255,.5) !important; }
+  .bc .bshort { color: #4E4E46 !important; }
+  .bc .btype { color: #5A4A28 !important; }
+  .bc .bcost { background: rgba(250,248,240,.92) !important;
+    border-color: rgba(122,84,30,.44) !important; color: #5A3E14 !important; }
+
+  /* ══ v17 卡牌浅色系(最终覆盖) ══════════════════════════
+     卡牌底色 = background-color × ::before(multiply) 叠加出来的,
+     改图片 filter 没用, 必须改 background-color 与 overlay。 */
+  .bc::before {
+    background: linear-gradient(165deg, rgba(255,255,252,.42) 0%, rgba(236,236,230,.34) 100%) !important;
+    mix-blend-mode: normal !important;
+  }
+  .bc.show   { background-color: #E4E1D8 !important; }
+  .bc.mind   { background-color: #DFD8D0 !important; }
+  .bc.skill  { background-color: #E2E0D2 !important; }
+  .bc.status { background-color: #E6DCD4 !important; }
+  .bc .bname { color: #23231C !important; text-shadow: none !important; }
+  .bc .bshort { color: #46463E !important; }
+  .bc .btype { color: #5E4A24 !important; }
+  .bc .bcost { background: rgba(252,250,244,.92) !important;
+    border-color: rgba(122,84,30,.42) !important; color: #5A3E14 !important; }
+  .bc .bkey { color: #5A4A24 !important; }
+
+  /* v17 浅底上的浅色文字修正 */
+  #bPile { background: rgba(228,228,224,.92) !important;
+    border-color: rgba(122,118,106,.34) !important; color: #4A4A44 !important; }
+  .b-pile-label, .b-deck-label { color: #6A6A62 !important; }
+  .b-pile-sub { color: #8A8A80 !important; }
+
+  /* ══ v17 子页面浅色系(最终覆盖) ════════════════════════
+     主界面/战斗页已是浅色, 弹窗保持深色会割裂。
+     遮罩改成浅灰半透明, 面板/卡片改浅底深字。 */
+  #screenOverlay { background: rgba(112,112,108,.44) !important; backdrop-filter: blur(2px); }
+  #screenOverlay #content {
+    background: linear-gradient(180deg, #F6F6F3 0%, #EAEAE6 100%) !important;
+    border: 1px solid rgba(122,118,106,.30) !important; border-radius: 12px;
+    box-shadow: 0 20px 56px rgba(48,46,42,.34), inset 0 1px 0 rgba(255,255,255,.75) !important;
+    color: #2A2A26 !important;
+  }
+  #screenTitle, #screenOverlay h2, #screenOverlay h3, #sec h3 { color: #2A2A26 !important; }
+  #screenClose {
+    background: rgba(255,255,252,.90) !important; color: #3A3A34 !important;
+    border: 1px solid rgba(122,118,106,.34) !important;
+  }
+  #screenClose:hover { background: #FFFFFF !important; }
+  #screenOverlay .muted, #screenOverlay .hint, #screenOverlay .sec .hint { color: #6E6E66 !important; }
+  .poster, .memo, .job-card, .company-card, .comp-card, .offer-note {
+    background: linear-gradient(180deg, #FDFDFB 0%, #F0F0EC 100%) !important;
+    border: 1px solid rgba(122,118,106,.26) !important;
+    box-shadow: 0 3px 12px rgba(48,46,42,.14), inset 0 1px 0 rgba(255,255,255,.7) !important;
+  }
+  .poster:hover, .memo:hover, .job-card:hover, .offer-note:hover {
+    border-color: rgba(122,118,106,.46) !important; box-shadow: 0 6px 18px rgba(48,46,42,.20) !important;
+  }
+  .poster .p-name, .memo-title, .memo-head, .offer-note .on-name, .jc-name { color: #23231D !important; }
+  .poster .p-line, .poster .p-meta, .memo-desc, .jc-line, .offer-note .on-line { color: #5E5E56 !important; }
+  .poster .p-mech { color: #5E5E56 !important; border-top-color: rgba(122,118,106,.20) !important; }
+  .poster .p-hire { color: #6E6E64 !important; }
+  .poster .p-stamp { background: rgba(252,252,248,.94) !important;
+    border-color: rgba(180,90,96,.50) !important; color: #A8403A !important; }
+  .poster .p-limit { background: rgba(200,116,106,.16) !important;
+    border-color: rgba(200,116,106,.40) !important; color: #8E3A32 !important; }
+  .anger b { border-color: rgba(90,86,74,.45) !important; }
+  .anger b.on { background: #C4665C !important; border-color: #A8453C !important; }
+  .p-coin { color: #5A3E14 !important; background: rgba(214,168,94,.30) !important;
+    border-color: rgba(122,84,30,.44) !important; }
+  .p-coin i { background: #C08A3E !important; border-color: rgba(122,84,30,.60) !important; }
+  .mini-btn, .btn-sm, .sbtn, .b-btn, .btools-btn, .b-tool, .b-quit, .g-btns button, #guidePrev {
+    background: rgba(255,255,252,.86) !important; color: #2E2E29 !important;
+    border: 1px solid rgba(122,118,106,.32) !important; box-shadow: 0 2px 5px rgba(48,46,42,.12) !important;
+  }
+  .mini-btn:hover, .btn-sm:hover, .sbtn:hover, .b-btn:hover, .btools-btn:hover,
+  .b-tool:hover, .g-btns button:hover, #guidePrev:hover { background: #FFFFFF !important; }
+  #btnEndDay, #bEndTurn, #again, #guideNext, .p-go, .sk-cgo {
+    background: linear-gradient(180deg, rgba(214,168,94,.62) 0%, rgba(196,150,80,.54) 100%) !important;
+    border: 1px solid rgba(122,84,30,.52) !important; color: #33270F !important;
+  }
+  #btnEndDay:hover:not(:disabled), #bEndTurn:hover, #again:hover, #guideNext:hover, .p-go:hover {
+    background: linear-gradient(180deg, rgba(224,182,110,.78) 0%, rgba(206,160,88,.70) 100%) !important;
+  }
+  .p-tier, .jc-tier, .cc-tier, .tier-tag {
+    background: rgba(70,68,62,.10) !important; border: 1px solid rgba(70,68,62,.30) !important;
+    color: #35352F !important;
+  }
+  .poster.top .p-tier { background: rgba(44,92,68,.16) !important;
+    border-color: rgba(44,92,68,.38) !important; color: #1E4433 !important; }
+  .poster.big .p-tier { background: rgba(96,44,64,.14) !important;
+    border-color: rgba(96,44,64,.34) !important; color: #4A2136 !important; }
+  .poster.mid .p-tier { background: rgba(214,168,94,.26) !important;
+    border-color: rgba(122,84,30,.40) !important; color: #5A3E14 !important; }
+  .poster.small .p-tier { background: rgba(70,68,62,.10) !important;
+    border-color: rgba(70,68,62,.28) !important; color: #35352F !important; }
+  .race-name, .race-go { color: #23231D !important; }
+  .race-go { background: rgba(214,168,94,.34) !important;
+    border-color: rgba(122,84,30,.44) !important; color: #33270F !important; }
+  .lane-tag { background: rgba(214,168,94,.26) !important;
+    border-color: rgba(122,84,30,.36) !important; color: #5A3E14 !important; }
+  .runner.me { background: #C08A3E !important; border-color: rgba(60,44,20,.55) !important; color: #2A1F0C !important; }
+  .runner.hr { background: #8E8C84 !important; border-color: rgba(60,58,50,.55) !important; color: #23231D !important; }
+  .lane-num { color: #5E5E56 !important; }
+  .lane.rec { border-left-color: rgba(192,138,62,.70) !important; }
+  .lane.fin { border-left-color: rgba(142,140,132,.70) !important; }
+  .strike-tag { background: rgba(200,116,106,.20) !important;
+    border-color: rgba(200,116,106,.42) !important; color: #8E3A32 !important; }
+  .big-badge { background: rgba(214,168,94,.30) !important;
+    border-color: rgba(122,84,30,.44) !important; color: #5A3E14 !important; }
+  .stat-card { background: rgba(255,255,252,.86) !important; border-color: rgba(122,118,106,.26) !important; }
+  .stat-card .l { color: #6E6E66 !important; }
+  .stat-card .v { color: #23231D !important; }
+  .bc .bcost { background: rgba(252,250,244,.92) !important; }
+  .bc { border-color: rgba(90,86,76,.30) !important; }
+  .b-chip { background: rgba(214,214,208,.80) !important;
+    border-color: rgba(122,118,106,.32) !important; color: #33332E !important; }
+  #toast { background: rgba(250,250,246,.97) !important;
+    border-color: rgba(122,118,106,.30) !important; color: #2A2A26 !important;
+    box-shadow: 0 8px 24px rgba(48,46,42,.26) !important; }
+  #toast.warn { background: rgba(250,232,228,.97) !important;
+    border-color: rgba(200,116,106,.44) !important; }
+
+  /* ══ v18 屏幕内容铺满: 去掉元素内部缩进 ══════════════════
+     之前 .sk-bar/.sk-list 有 left/right:5% 缩进, 露出元素中灰底,
+     看起来像"没贴合屏幕"。真实屏幕的 UI 是铺满的, 只在卡片之间留缝。 */
+  .sk-market, .sk-call {
+    background: linear-gradient(160deg, #EAEAE7 0%, #DEDEDA 100%) !important;
+  }
+  .sk-bar {
+    left: 0 !important; right: 0 !important; top: 0 !important;
+    height: 17% !important; border-radius: 0 !important;
+    border-left: none !important; border-right: none !important; border-top: none !important;
+    padding: 0 5% !important;
+    background: linear-gradient(180deg, #E4E4E1 0%, #D6D6D3 100%) !important;
+    border-bottom: 1px solid rgba(122,118,106,.30) !important;
+  }
+  .sk-list {
+    left: 0 !important; right: 0 !important;
+    top: 17% !important; bottom: 0 !important;
+    gap: 3% !important; padding: 0 3% 0 3% !important;
+  }
+  /* 卡片固定高度比例: 用 flex:1 平分会在卡片多时被裁掉一半 */
+  .sk-mrow, .sk-crow { border-radius: 5px; flex: 0 0 auto; height: 29%; }
+  .sk-crow { height: 45%; }
+
 </style>
 </head>
 <body>
@@ -563,75 +1903,67 @@
         <div class="hud-right">
           <div class="hud-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><circle cx="9.2" cy="10.4" r="1.15" fill="#2B2B2B" stroke="none"/><circle cx="14.8" cy="10.4" r="1.15" fill="#2B2B2B" stroke="none"/><path d="M8.6 14.6c1 1.4 2.2 2 3.4 2s2.4-.6 3.4-2"/></svg></div>
           <span class="hud-score" id="hudScore">0</span>
+          <span class="hud-count" id="marketBadge" title="当前在招公司数">在招 0</span>
+          <span class="hud-count" id="confBadge" title="还能失败几次">容错 3</span>
           <span id="modBadge" class="mod-badge" title="">📅 平稳年</span>
           <button id="btnSfx" class="hud-sfx" title="音效开关">🔊</button>
           <button id="btnRestart" class="hud-gear" title="重开一季">⚙</button>
         </div>
       </div>
 
+      <!-- 物件热区：坐标 = 背景图内归一化坐标（tools/detect_rects.py 实测）
+           图上已有全部美术, 这里只放透明热区 + 屏幕示意 UI -->
+
       <!-- 台历 · 第几天 -->
-      <div class="desk-obj static" style="left:11%;top:13%;height:27%;">
-        <img src="assets/desk/calendar.png" alt="台历">
+      <div class="desk-obj static" data-obj="calendar"
+           style="left:11.9%;top:31.8%;width:13.0%;height:15.0%;">
         <div class="obj-name" id="deskDay">第 1 天</div>
       </div>
 
       <!-- 简历纸堆 · 卡组张数 -->
-      <div class="desk-obj static" style="left:9%;top:46%;height:27%;">
-        <img src="assets/desk/papers.png" alt="简历卡组">
+      <div class="desk-obj static" data-obj="papers"
+           style="left:10.1%;top:50.0%;width:20.0%;height:14.4%;">
         <div class="obj-name" id="deskDeck">卡组 7 张</div>
       </div>
 
-      <!-- 便利贴 · 今日待办 -->
-      <div class="desk-obj" data-screen="today" style="left:21%;top:47%;height:19%;">
-        <img src="assets/desk/sticky.png" alt="便利贴">
+      <!-- 墙便利贴 · 今日待办 -->
+      <div class="desk-obj" data-obj="sticky" data-screen="today"
+           style="left:59.6%;top:9.9%;width:9.2%;height:8.0%;">
         <div class="obj-name">今日待办</div>
       </div>
 
-      <!-- 笔电 · 招聘市场 -->
-      <div class="desk-obj" data-screen="market" style="left:30%;top:12%;height:60%;">
-        <img src="assets/desk/laptop.png" alt="电脑">
-        <!-- 屏幕区参数走 CSS 变量（见 :root --lap-*），美术换 laptop.png 后只改那一处 -->
-        <div class="screen-live stretch" style="left:var(--lap-l);top:var(--lap-t);width:var(--lap-w);height:var(--lap-h);">
-          <div class="sl-head">招 聘 中 <b id="marketBadge">0</b> 家</div>
-          <div class="sl-list" id="slMarket"></div>
-        </div>
+      <!-- 笔电屏幕 · 招聘市场
+           热区(可点) 与 UI(贴合) 分开: 热区只管点击, UI 由 matrix3d 精确贴到屏幕四边形 -->
+      <div class="desk-obj" data-obj="laptop" data-screen="market"
+           style="left:34.44%;top:31.08%;width:29.50%;height:29.03%;"></div>
+      <!-- 屏幕内容 = 招聘市场页的缩小简略版(真实数据, 由 JS 渲染) -->
+      <div class="scr-fit sk-ui sk-market">
+        <div class="sk-bar"><b class="sk-h">招聘中</b><i class="sk-search">搜索</i></div>
+        <div class="sk-list" id="skMarketList"></div>
+      </div>
+      <div class="desk-obj" data-obj="laptop-label" style="left:34.44%;top:29.20%;width:29.50%;height:2.0%;">
         <div class="obj-name">投简历</div>
       </div>
 
-      <!-- 绿植 · 装饰 -->
-      <div class="desk-obj static" style="left:34%;top:76%;height:21%;">
-        <img src="assets/desk/plant.png" alt="绿植">
+      <!-- 手机屏幕 · 面试通知（热区与 UI 分开, UI 由 matrix3d 贴合） -->
+      <div class="desk-obj" data-obj="phone" data-screen="interview"
+           style="left:69.85%;top:46.40%;width:8.60%;height:15.40%;"></div>
+      <!-- 屏幕内容 = 已投公司页的缩小简略版(真实数据, 由 JS 渲染) -->
+      <div class="scr-fit sk-ui sk-call">
+        <b class="sk-ch">面试中</b>
+        <div class="sk-list" id="skCallList"></div>
       </div>
-
-      <!-- 手机 · 面试通知 -->
-      <div class="desk-obj" data-screen="interview" style="left:68%;top:20%;height:34%;">
-        <img src="assets/desk/phone.png" alt="手机">
+      <div class="desk-obj" data-obj="phone-label" style="left:69.85%;top:44.60%;width:8.60%;height:2.0%;">
         <div class="obj-name">面试 <span class="big-badge" id="interviewBadge">0</span> 场</div>
       </div>
 
-      <!-- 咖啡 · 装饰 -->
-      <div class="desk-obj static" style="left:8%;top:76%;height:21%;">
-        <img src="assets/desk/coffee.png" alt="咖啡">
-      </div>
-
-      <!-- 笑脸球 · 装饰 -->
-      <div class="desk-obj static" style="left:88%;top:68%;height:14%;">
-        <img src="assets/desk/ball.png" alt="笑脸">
-      </div>
-      <!-- Ad 小立牌 · 等美术出图，图不在就不占位 -->
-      <div class="desk-obj static" style="left:88%;top:34%;height:13%;" id="adSlot">
-        <img src="assets/desk/adsign.png" alt="广告牌" onerror="this.parentNode.style.display='none'">
-      </div>
-
-      <!-- 台灯 · 装饰 -->
-      <div class="desk-obj static" style="left:1.5%;top:12%;height:15%;">
-        <img src="assets/desk/lamp.png" alt="台灯">
-      </div>
-
-      <!-- 笔筒 · 装饰 -->
-      <div class="desk-obj static" style="left:56%;top:46%;height:13%;">
-        <img src="assets/desk/penholder.png" alt="笔筒">
-      </div>
+      <!-- 装饰件（纯氛围, 不可点） -->
+      <div class="desk-obj static" data-obj="plant"
+           style="left:83.5%;top:54.5%;width:12.0%;height:21.5%;"></div>
+      <div class="desk-obj static" data-obj="coffee"
+           style="left:2.0%;top:68.0%;width:9.5%;height:25.0%;"></div>
+      <div class="desk-obj static" data-obj="lamp"
+           style="left:76.0%;top:4.5%;width:24.0%;height:61.5%;"></div>
     </div>
   </div>
 
@@ -2366,6 +3698,11 @@ function closeScreen(){
 function render(){
   document.getElementById('dayTitle').textContent = '秋招第 ' + (MAX_DAY - s.day + 1) + ' 天';
   document.getElementById('moodVal').textContent = '容错 ' + s.confidence + ' 次 · ' + moodText();
+  const cb = document.getElementById('confBadge');
+  if (cb) {
+    cb.textContent = '容错 ' + s.confidence;
+    cb.classList.toggle('zero', s.confidence <= 0);
+  }
   const mbEl = document.getElementById('modBadge');
   if(mbEl && s.mod){
     mbEl.textContent = s.mod.icon + ' ' + s.mod.name;
@@ -2375,24 +3712,20 @@ function render(){
   }
   renderEnergy();
   const mb = document.getElementById('marketBadge');
-  mb.textContent = s.market.length; mb.dataset.zero = s.market.length ? '0' : '1'; mb.classList.toggle('zero', s.market.length === 0);
-  const slm = document.getElementById('slMarket');
-  if (slm) {
-    // 原来硬编码 slice(0,3)，扩招年（市场 4 家）只显示 3 家，与右上角「招聘中 4 家」打架。
-    // 改成跟随 marketSize()：扩招 4 行、缩招 2 行；真超出时补一行「等 N 家」
-    const shown = s.market.slice(0, marketSize());
-    const moreN = s.market.length - shown.length;
-    slm.innerHTML = (shown.map(c => {
-      const cf = COMPANY_CONFIGS[c.id];
-      return '<div class="sl-row"><span class="n">' + cf.name + '</span><span class="m">+' + cf.offerScore +
-             ' · ' + c.deadline + '天</span></div>';
-    }).join('') + (moreN > 0 ? '<div class="sl-row more"><span class="n">…等 ' + moreN + ' 家（点开看全部）</span></div>' : ''))
-      || '<div class="sl-row"><span class="n">暂无在招</span></div>';
+  if (mb) {
+    mb.textContent = '在招 ' + s.market.length;
+    mb.classList.toggle('zero', s.market.length === 0);
   }
   const ib = document.getElementById('interviewBadge');
-  ib.textContent = s.applied.length; ib.dataset.zero = s.applied.length ? '0' : '1'; ib.classList.toggle('zero', s.applied.length === 0);
+  if (ib) {
+    ib.textContent = s.applied.length;
+    ib.dataset.zero = s.applied.length ? '0' : '1';
+    ib.classList.toggle('zero', s.applied.length === 0);
+  }
   document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' 天';
   document.getElementById('deskDeck').textContent = '卡组 ' + s.resumeDeck.length + ' 张';
+  renderScreenMini();
+  renderScreenMini();
   document.getElementById('hudScore').textContent = s.totalOfferScore;
   document.getElementById('pendingWrap').style.display = s.pendingUpgrade > 0 ? 'block' : 'none';
   document.getElementById('pendingVal').textContent = s.pendingUpgrade;
@@ -2507,6 +3840,122 @@ function renderMarket(){
     el.onclick = () => apply(i);
     box.appendChild(el);
   });
+}
+
+/* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════════
+   电脑屏 = 招聘市场页简略; 手机屏 = 已投公司页简略。
+   数据与真实页面同源(s.market / s.applied), 所以屏幕内容
+   就是点进去会看到的东西 —— 缩小版, 不是装饰。 */
+function renderScreenMini(){
+  // ── 电脑屏: 招聘市场 ──
+  var ml = document.getElementById('skMarketList');
+  if (ml) {
+    if (!s.market || s.market.length === 0) {
+      ml.innerHTML = '<div class="sk-empty">暂无可投公司<br>明天再来看看</div>';
+    } else {
+      var rows = s.market.slice(0, 3).map(function(c){
+        var cfg = COMPANY_CONFIGS[c.id];
+        var cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));
+        var ang = '';
+        for (var k = 0; k < cells; k++) ang += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
+        var hot = c.deadline <= 1;
+        return '<div class="sk-mrow tier-' + cfg.tier + '">' +
+          '<span class="sk-mname">' + cfg.name + '</span>' +
+          '<span class="sk-mtier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</span>' +
+          '<span class="sk-manger">' + ang + '</span>' +
+          '<div class="sk-mfoot">' +
+            '<span class="sk-mcoin">offer +' + cfg.offerScore + '</span>' +
+            '<span class="sk-mleft' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</span>' +
+          '</div></div>';
+      }).join('');
+      ml.innerHTML = rows;
+    }
+    var mh = document.querySelector('.sk-market .sk-h');
+    if (mh) mh.textContent = '招聘中 ' + (s.market ? s.market.length : 0);
+  }
+
+  // ── 手机屏: 已投公司 ──
+  var cl = document.getElementById('skCallList');
+  if (cl) {
+    if (!s.applied || s.applied.length === 0) {
+      cl.innerHTML = '<div class="sk-empty">还没投公司<br>去市场投一家</div>';
+    } else {
+      var rows2 = s.applied.slice(0, 2).map(function(c){
+        var cfg = COMPANY_CONFIGS[c.id];
+        var mePct = Math.max(0, Math.min(1, 1 - c.doubt / cfg.doubt));
+        var hrPct = Math.max(0, Math.min(1, c.hireProgress / HIRE_THRESHOLD));
+        var low = s.energy < interviewCost();
+        return '<div class="sk-crow">' +
+          '<span class="sk-cname2">' + cfg.name + '</span>' +
+          '<div class="sk-cbar"><i class="me" style="width:' + (mePct*100).toFixed(1) + '%"></i></div>' +
+          '<div class="sk-cbar"><i class="hr" style="width:' + (hrPct*100).toFixed(1) + '%"></i></div>' +
+          '<span class="sk-cnum">剩 ' + c.deadline + ' 天</span>' +
+          '<span class="sk-cgo">' + (low ? '精力不足' : '去面试') + '</span>' +
+          '</div>';
+      }).join('');
+      cl.innerHTML = rows2;
+    }
+    var ch = document.querySelector('.sk-call .sk-ch');
+    if (ch) ch.textContent = '面试中 ' + (s.applied ? s.applied.length : 0);
+  }
+}
+
+/* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════════
+   电脑屏 = 招聘市场页简略; 手机屏 = 已投公司页简略。
+   数据与真实页面同源(s.market / s.applied), 所以屏幕内容
+   就是点进去会看到的东西 —— 缩小版, 不是装饰。 */
+function renderScreenMini(){
+  // ── 电脑屏: 招聘市场 ──
+  var ml = document.getElementById('skMarketList');
+  if (ml) {
+    if (!s.market || s.market.length === 0) {
+      ml.innerHTML = '<div class="sk-empty">暂无可投公司<br>明天再来看看</div>';
+    } else {
+      var rows = s.market.slice(0, 3).map(function(c){
+        var cfg = COMPANY_CONFIGS[c.id];
+        var cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));
+        var ang = '';
+        for (var k = 0; k < cells; k++) ang += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
+        var hot = c.deadline <= 1;
+        return '<div class="sk-mrow tier-' + cfg.tier + '">' +
+          '<span class="sk-mname">' + cfg.name + '</span>' +
+          '<span class="sk-mtier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</span>' +
+          '<span class="sk-manger">' + ang + '</span>' +
+          '<div class="sk-mfoot">' +
+            '<span class="sk-mcoin">offer +' + cfg.offerScore + '</span>' +
+            '<span class="sk-mleft' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</span>' +
+          '</div></div>';
+      }).join('');
+      ml.innerHTML = rows;
+    }
+    var mh = document.querySelector('.sk-market .sk-h');
+    if (mh) mh.textContent = '招聘中 ' + (s.market ? s.market.length : 0);
+  }
+
+  // ── 手机屏: 已投公司 ──
+  var cl = document.getElementById('skCallList');
+  if (cl) {
+    if (!s.applied || s.applied.length === 0) {
+      cl.innerHTML = '<div class="sk-empty">还没投公司<br>去市场投一家</div>';
+    } else {
+      var rows2 = s.applied.slice(0, 2).map(function(c){
+        var cfg = COMPANY_CONFIGS[c.id];
+        var mePct = Math.max(0, Math.min(1, 1 - c.doubt / cfg.doubt));
+        var hrPct = Math.max(0, Math.min(1, c.hireProgress / HIRE_THRESHOLD));
+        var low = s.energy < interviewCost();
+        return '<div class="sk-crow">' +
+          '<span class="sk-cname2">' + cfg.name + '</span>' +
+          '<div class="sk-cbar"><i class="me" style="width:' + (mePct*100).toFixed(1) + '%"></i></div>' +
+          '<div class="sk-cbar"><i class="hr" style="width:' + (hrPct*100).toFixed(1) + '%"></i></div>' +
+          '<span class="sk-cnum">剩 ' + c.deadline + ' 天</span>' +
+          '<span class="sk-cgo">' + (low ? '精力不足' : '去面试') + '</span>' +
+          '</div>';
+      }).join('');
+      cl.innerHTML = rows2;
+    }
+    var ch = document.querySelector('.sk-call .sk-ch');
+    if (ch) ch.textContent = '面试中 ' + (s.applied ? s.applied.length : 0);
+  }
 }
 
 function renderApplied(){
@@ -2781,6 +4230,130 @@ let guideSeen = false;
 try { guideSeen = localStorage.getItem('qz_v3_guide2') === '1'; } catch(e) {}
 if (!guideSeen) showGuide();
 showJobSelect();
+</script>
+
+
+
+<script>
+/* ══ 屏幕 UI 完全贴合(带透视) ══════════════════════════
+   屏幕在画面里是透视四边形(手机明显倾斜), UI 必须跟着贴合。
+   .desk-surface 与背景图同比例(3:2), 归一化坐标通用。
+   单应矩阵(3x3)把 UI 包围盒映射成真实四边形 -> CSS matrix3d。
+   四角来自 tools/screen_fit.json(从原图实测)。 */
+(function(){
+  var SCREENS = {
+    laptop: {
+    box:{ l:0.344, t:0.3094, w:0.2984, h:0.2962 },
+    src:[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]],
+    dst:[[0.344,0.3174],[0.6365,0.3094],[0.6424,0.584],[0.3512,0.6056]]
+    },
+    phone: {
+    box:{ l:0.7177, t:0.4487, w:0.0731, h:0.1611 },
+    src:[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]],
+    dst:[[0.7335,0.4487],[0.7908,0.4598],[0.7738,0.6098],[0.7177,0.5959]]
+    }
+  };
+
+  function solveH(cfg){
+    // 目标转为"包围盒内归一化"
+    var pairs = [];
+    for (var i=0;i<4;i++){
+      var s = cfg.src[i], d = cfg.dst[i];
+      pairs.push([s[0], s[1], (d[0]-cfg.box.l)/cfg.box.w, (d[1]-cfg.box.t)/cfg.box.h]);
+    }
+    var A = [], b = [];
+    for (var i=0;i<4;i++){
+      var u=pairs[i][0], v=pairs[i][1], x=pairs[i][2], y=pairs[i][3];
+      A.push([u,v,1,0,0,0,-u*x,-v*x]); b.push(x);
+      A.push([0,0,0,u,v,1,-u*y,-v*y]); b.push(y);
+    }
+    var n = 8;
+    for (var i=0;i<n;i++){
+      var piv=i;
+      for (var r=i+1;r<n;r++) if (Math.abs(A[r][i])>Math.abs(A[piv][i])) piv=r;
+      var t=A[i]; A[i]=A[piv]; A[piv]=t;
+      var tv=b[i]; b[i]=b[piv]; b[piv]=tv;
+      if (Math.abs(A[i][i])<1e-12) return null;
+      for (var r=0;r<n;r++){
+        if (r===i) continue;
+        var f=A[r][i]/A[i][i];
+        for (var k=i;k<n;k++) A[r][k]-=f*A[i][k];
+        b[r]-=f*b[i];
+      }
+    }
+    var h=[];
+    for (var i=0;i<n;i++) h.push(b[i]/A[i][i]);
+    h.push(1);          // 3x3 矩阵的第 9 个元素 (h[8] = 1)
+    return h;
+  }
+
+  function applyFit(el, cfg, CW, CH){
+    var h = solveH(cfg);
+    if (!h) return;
+    var W = cfg.box.w * CW;      // 包围盒像素宽
+    var Hh = cfg.box.h * CH;     // 包围盒像素高
+    // ⚠️ 元素必须定位在容器原点(0,0):
+    //    matrix3d 的输出已经是**容器绝对坐标**, 若元素自身还有 left/top 偏移,
+    //    偏移会被算两遍, 结果跑到屏幕外。
+    el.style.left = '0px';
+    el.style.top  = '0px';
+    el.style.width  = W + 'px';
+    el.style.height = Hh + 'px';
+    // 展开成 CSS matrix3d 的分式形式: x' = (A*x + B*y + C) / (D*x + E*y + F)
+    // 推导见 tools/gen_screen_fit.py 顶部注释
+    var bx = cfg.box.w, by = cfg.box.h, bl = cfg.box.l, bt = cfg.box.t;
+    var A  = CW*(bx*h[0] + bl*h[6])/W;
+    var B  = CW*(bx*h[1] + bl*h[7])/Hh;
+    var C  = CW*(bx*h[2] + bl*h[8]);
+    var A2 = CH*(by*h[3] + bt*h[6])/W;
+    var B2 = CH*(by*h[4] + bt*h[7])/Hh;
+    var C2 = CH*(by*h[5] + bt*h[8]);
+    var D  = h[6]/W,  E  = h[7]/Hh,  F  = h[8];
+    // CSS matrix3d 列主序:
+    //   x' = (m11*x + m21*y + m41) / (m14*x + m24*y + m44)
+    //   y' = (m12*x + m22*y + m42) / (m14*x + m24*y + m44)
+    var m = [
+      A,  A2, 0, D,
+      B,  B2, 0, E,
+      0,  0,  1, 0,
+      C,  C2, 0, F
+    ];
+    el.style.transform = 'matrix3d(' + m.map(function(v){ return v.toFixed(8); }).join(',') + ')';
+  }
+
+  function fitAll(){
+    var surf = document.querySelector('.desk-surface');
+    if (!surf) return;
+    var CW = surf.clientWidth, CH = surf.clientHeight;
+    if (!CW || !CH) return;
+    var elL = document.querySelector('.sk-market');
+    var elP = document.querySelector('.sk-call');
+    if (elL) applyFit(elL, SCREENS.laptop, CW, CH);
+    if (elP) applyFit(elP, SCREENS.phone, CW, CH);
+  }
+
+  // 立即执行 + 轮询: 布局未稳定时 clientWidth 可能为 0, 直接 return 后就再无调用
+  var tries = 0;
+  function tick(){
+    var su = document.querySelector('.desk-surface');
+    if (su && su.clientWidth > 0 && su.clientHeight > 0) {
+      fitAll();
+      if (tries < 20) { tries++; setTimeout(tick, 120); }
+      return;
+    }
+    if (tries < 40) { tries++; setTimeout(tick, 120); }
+  }
+  tick();
+  window.addEventListener('load', tick);
+  window.addEventListener('resize', fitAll);
+  document.addEventListener('DOMContentLoaded', function(){
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function(){ fitAll(); });
+      var su = document.querySelector('.desk-surface');
+      if (su) ro.observe(su);
+    }
+  });
+})();
 </script>
 </body>
 </html>
