@@ -418,9 +418,16 @@
   .big-badge.zero { background: #b9ad8d; }
 
   /* 屏幕里的实时内容（叠在素材屏上） */
+  /* 笔记本屏幕在 laptop.png 内的真实位置：像素扫描得 x[33,236] y[31,191]（图 299×321）。
+     原值 14/18/62/36 上偏 8%、高度少 14%，导致文字压在屏幕边框上。
+     美术换图后只需要改这 4 个变量。 */
+  :root { --lap-l: 15%; --lap-t: 14%; --lap-w: 56%; --lap-h: 40%; }
   .screen-live { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transform: rotate(-1.5deg); pointer-events: none; font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.3; }
   .screen-live .sl-t { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #5d5a52; }
-  .screen-live.stretch { align-items: stretch; justify-content: flex-start; gap: 3px; overflow: hidden; }
+  .screen-live.stretch { align-items: stretch; justify-content: center; gap: 3px; overflow: hidden; padding: 0 3px; }
+  /* 屏幕内容随笔记本大小缩放：1366 下约 10.5px，1920 下约 13px，避免大屏上字太小 */
+  .screen-live.stretch .sl-row { font-size: clamp(9.5px, 0.82vw, 13px); }
+  .screen-live.stretch .sl-head { font-size: clamp(9.5px, 0.8vw, 12.5px); }
   .sl-head { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #5d5a52; border-bottom: 1.5px solid rgba(43,43,43,.28); padding-bottom: 3px; }
   .sl-head b { color: var(--seal-red); font-size: 11.5px; }
   .sl-list { display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
@@ -433,11 +440,15 @@
   /* ===== 屏幕覆盖层（点物件打开） ===== */
   body.screen-open .topbar { visibility: hidden; }
   #screenOverlay { display:none; position:fixed; inset:0; z-index:15; background:rgba(43,43,43,.58); padding:16px; overflow-y:auto; }
-  #screenOverlay.show { display: flex; flex-direction: column; justify-content: center; }
-  #screenHead { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; margin: 0 auto 10px; }
+  /* 原来 justify-content:center + overflow-y:auto：内容比视口高时，flex 居中会把
+     #screenHead（含「← 返回书桌」）推到视口上方且滚不回来（实测 18 家已投公司时 headTop = -888px）。
+     改用 safe-center：容器从顶部排，靠 head 的 margin-top:auto + content 的 margin-bottom:auto
+     在内容少时撑出居中效果，内容多时 auto 归零 → 从顶部开始、可正常滚动。 */
+  #screenOverlay.show { display: flex; flex-direction: column; justify-content: flex-start; }
+  #screenHead { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; margin: auto auto 10px; flex: 0 0 auto; }
   #screenClose { padding:8px 14px; border:2px solid var(--ink); border-radius:9px; background:#F7F3E8; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink); }
   #screenTitle { font-size:14px; font-weight:700; color:#fff; }
-  #screenOverlay #content { position: relative; width: 100%; max-width: 900px; flex: none; margin: 0 auto; background: #FBF3E1; border: 2.5px solid var(--ink);
+  #screenOverlay #content { position: relative; width: 100%; max-width: 900px; flex: 0 0 auto; margin: 0 auto auto; background: #FBF3E1; border: 2.5px solid var(--ink);
       border-radius: 4px; padding: 22px 24px 18px; transform: rotate(-0.35deg); box-shadow: 7px 9px 0 rgba(43,43,43,.22); }
   /* 选岗位 */
   #jobMask { position: fixed; inset: 0; z-index: 35; background: rgba(43,43,43,.62); display: none;
@@ -579,7 +590,8 @@
       <!-- 笔电 · 招聘市场 -->
       <div class="desk-obj" data-screen="market" style="left:30%;top:12%;height:60%;">
         <img src="assets/desk/laptop.png" alt="电脑">
-        <div class="screen-live stretch" style="left:14%;top:18%;width:62%;height:36%;">
+        <!-- 屏幕区参数走 CSS 变量（见 :root --lap-*），美术换 laptop.png 后只改那一处 -->
+        <div class="screen-live stretch" style="left:var(--lap-l);top:var(--lap-t);width:var(--lap-w);height:var(--lap-h);">
           <div class="sl-head">招 聘 中 <b id="marketBadge">0</b> 家</div>
           <div class="sl-list" id="slMarket"></div>
         </div>
