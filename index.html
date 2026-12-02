@@ -4738,10 +4738,11 @@ const RANK_META = {
 function calcRank(win){
   if(!win) return 'D';
   const maxScore = s.maxScore || 23;
-  // 老G v5 建议3：分数分布是 61-70 的窄带，单看 ratio 只能切出 S/A/B。
-  // 加"完成度"系数：25 家算打满，打得少就降档，C 档才有入口
-  const done = Math.min(1, (s.offers ? s.offers.length : 0) / 25);
-  const ratio = (maxScore > 0 ? s.totalOfferScore / maxScore : 0) * (0.6 + 0.4 * done);
+  // v30: 删掉"完成度系数"（原 (0.6 + 0.4 * min(1, offers / 25))）。
+  // 实测五岗各 12 季 offers 最少 27，永远 ≥ 25 → 系数恒等于 1，是死代码。
+  // 评级只看分数。若以后真想让"打得少"降档，要动的是分母（目标家数），
+  // 而不是留一段恒等于 1 的乘法——那只会让读代码的人以为这里有分支。
+  const ratio = maxScore > 0 ? s.totalOfferScore / maxScore : 0;
   // 老G v6：大厂 3→4 后 maxScore 82，原 0.78 的 D 线（=64 分）把「打满整季但没抢到顶流」判成 D，
   // 玩家会觉得白打。D 只该留给真崩盘，所以 C 线降到 0.74（=61 分）→ D 从 19% 降到 7%
   return ratio >= 0.93 ? 'S' : ratio >= 0.88 ? 'A' : ratio >= 0.84 ? 'B' : ratio >= 0.74 ? 'C' : 'D';
