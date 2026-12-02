@@ -2786,9 +2786,14 @@ const COMPANY_CONFIGS = {
   jiguang:  { name:'极光新能源',     tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','punch','water'] },
   dacheng:  { name:'大成医疗科技',   tier:'big',   doubt:50, hireSpeed:5, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['projector','phone','table'] },
   canglan:  { name:'沧澜游戏',       tier:'big',   doubt:50, hireSpeed:6, offerScore:4, interviewer:'computer', deadline:2, unlockDay:12, variantPool:['shredder','phone'] },
-  /* ===== 第 13 天解锁：限时面试（季中特殊事件，时钟关卡） ===== */
-  limitedFair: { name:'限时招聘会', tier:'big', doubt:40, hireSpeed:7, offerScore:4, interviewer:'clock', deadline:2,
-                 unlockDay:13, limited:true, startHire:7 },
+  /* ===== 第 13 天解锁：限时面试（季中特殊事件，时钟关卡） =====
+     v30: 疑虑 40→70、起始名额 7→11。
+     原来疑虑 40 对 Lv3 是"一回合秒杀"（实测 1.0 回合），比普通战斗（2.5 回合）还短，
+     叫"限时"却没有分量。名额 11 + 每回合 +1 = 第 4 回合招满（15），
+     跨天 endDay 每天再 +7，所以投递当天不打完必作废 —— 这才是"限时"。
+     实测梯度：3/3/2 两回合胜、2/3/3 三回合险胜、1/1/1 第四回合作废。 */
+  limitedFair: { name:'限时招聘会', tier:'big', doubt:70, hireSpeed:7, offerScore:4, interviewer:'clock', deadline:2,
+                 unlockDay:13, limited:true, startHire:11 },
   /* ===== 第 19 天解锁：顶流（决战期） ===== */
   toubu:    { name:'头部平台公司',   tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope','contract','exam','redpen','hourglass'] },
   xinghe:   { name:'星河智能',       tier:'top',   doubt:70, hireSpeed:7, offerScore:5, interviewer:'camera',   deadline:3, unlockDay:26, variantPool:['seal','chair','envelope','contract','exam','redpen','hourglass'] },
@@ -4331,7 +4336,9 @@ function renderMarket(){
     el.innerHTML =
       '<div class="p-tier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</div>' +
       '<div class="p-name">' + cfg.name + '</div>' +
-      (cfg.limited ? '<div class="p-limit">倒计时关卡 · 每回合名额 +1，已招 ' + (c.hireProgress || 0) + '/' + HIRE_THRESHOLD + '</div>' : '') +
+      /* 回合数按配置算，以后改 startHire 文案自动跟着变（15-11=4 回合）。
+         不加"倒计时关卡"前缀：右上角已有"限时"标签，全称会把这一行挤成两行、把卡片撑高。 */
+      (cfg.limited ? '<div class="p-limit">' + (HIRE_THRESHOLD - cfg.startHire) + ' 回合内招满作废 · 已招 ' + (c.hireProgress || 0) + '/' + HIRE_THRESHOLD + '</div>' : '') +
       '<div class="p-mech">面试官 · ' + INTERVIEWER_CONFIGS[c.interviewer].name + '（' + INTERVIEWER_CONFIGS[c.interviewer].signature.map(x => SIG_NAME[x.id]).join('/') + '）</div>' +
       '<div class="p-row">' +
         '<div class="p-cell"><span class="p-coin"><i></i>offer +' + cfg.offerScore + '</span>' +
