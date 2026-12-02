@@ -1952,6 +1952,159 @@
   /* 内容层在光晕之上(子元素 position:absolute + DOM 在后, 天然在上) */
   .scr-fit > * { z-index: 1; }
 
+  /* ══ v27 子页面固定窗口 + 列表内滚动 ══════════════════════════
+     用户反馈：面试列表越长窗口越长，一直顶到屏幕外；招聘市场窗口太矮、
+     和面试窗口不是一个尺寸，看着不协调。
+
+     改法：
+       1) 面试页/市场页的 #content 变成**固定尺寸窗口**（高由 data-page 决定，与内容多少无关）
+       2) 窗口本身 overflow:hidden，滚动只发生在里面的列表区
+       3) 面试页 = 上方列表滚动 + 下方 offer 常驻（offer 不跟着列表滚走）
+       4) 窗口宽度仍 900px；市场页比面试页矮 —— 它的内容就是 3~4 张海报,
+          撑到 700px 会留一大片空白, 470px 刚好装下两行(扩招年 4 家)
+       5) 今日待办页**不固定**（内容长短由手账日志决定, 定高会空掉半屏）
+     注意: #content 原有 padding 留在窗口上, 滚动区在 padding 之内,
+           所以滚动时卡片不会贴到纸边。 */
+  #screenOverlay #content {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    /* 兜底：今日待办不固定高度，但手账日志再长也不许把窗口撑出视口 */
+    max-height: calc(100vh - 116px);
+  }
+  /* 只有「面试列表」这两页固定高度：今日待办的内容长短由日志决定，
+     固定高度会让刚开局的窗口空掉一大半。 */
+  #screenOverlay #content[data-page="interview"] { height: min(700px, 100vh - 116px); }
+  /* 市场页：装得下两行海报（扩招年 4 家），再多才滚 */
+  #screenOverlay #content[data-page="market"] { height: min(470px, 100vh - 116px); }
+
+  #content > .page {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding-right: 4px;
+  }
+  #content > .page::-webkit-scrollbar { width: 9px; }
+  #content > .page::-webkit-scrollbar-track { background: rgba(122,118,106,.08); border-radius: 99px; }
+  #content > .page::-webkit-scrollbar-thumb {
+    background: rgba(122,118,106,.38); border-radius: 99px;
+    border: 2px solid transparent; background-clip: padding-box;
+  }
+  #content > .page::-webkit-scrollbar-thumb:hover {
+    background: rgba(122,118,106,.58); background-clip: padding-box;
+  }
+  /* 最后一个 sec 的 margin-bottom 会在滚到底时多出一截空白 */
+  #content > .page > .sec:last-child { margin-bottom: 4px; }
+
+  /* ── 面试页：列表滚动 + offer 常驻底部 ── */
+  #content > #page-interview.active {
+    display: flex; flex-direction: column;
+    overflow: hidden;                      /* 滚动交给下面的两个子区 */
+  }
+  #page-interview > .sec:first-of-type {
+    flex: 1 1 auto; min-height: 0;
+    display: flex; flex-direction: column;
+    margin-bottom: 10px;
+  }
+  #page-interview > .sec:first-of-type > h3 { flex: 0 0 auto; }
+  #page-interview > .sec:first-of-type > #applied {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding-right: 6px;
+  }
+  #page-interview > .sec:first-of-type > #applied::-webkit-scrollbar { width: 9px; }
+  #page-interview > .sec:first-of-type > #applied::-webkit-scrollbar-track { background: rgba(122,118,106,.08); border-radius: 99px; }
+  #page-interview > .sec:first-of-type > #applied::-webkit-scrollbar-thumb {
+    background: rgba(122,118,106,.38); border-radius: 99px;
+    border: 2px solid transparent; background-clip: padding-box;
+  }
+  /* offer 区：常驻，最高占窗口 1/3，多了自己滚 */
+  #page-interview > .sec:last-of-type {
+    flex: 0 0 auto; max-height: 40%;
+    display: flex; flex-direction: column;
+    margin-bottom: 0;
+    padding-top: 10px;
+    border-top: 2px dashed rgba(122,118,106,.30);
+  }
+  #page-interview > .sec:last-of-type > h3 { flex: 0 0 auto; margin-bottom: 9px; }
+  #page-interview > .sec:last-of-type > #offerBox {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding-right: 6px;
+  }
+  #page-interview > .sec:last-of-type > #offerBox::-webkit-scrollbar { width: 9px; }
+  #page-interview > .sec:last-of-type > #offerBox::-webkit-scrollbar-track { background: rgba(122,118,106,.08); border-radius: 99px; }
+  #page-interview > .sec:last-of-type > #offerBox::-webkit-scrollbar-thumb {
+    background: rgba(122,118,106,.38); border-radius: 99px;
+    border: 2px solid transparent; background-clip: padding-box;
+  }
+  /* ── 市场页：1 行海报时垂直居中，2 行时顶部排列并滚动 ──
+     用 margin:auto 而不是 justify-content:center —— auto 只吸收**正的**剩余空间,
+     内容超长时 auto 归零 → 从顶部开始正常滚动, 不会把第一行顶出可视区。 */
+  #content > #page-market.active {
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+  #page-market > .sec {
+    flex: 0 0 auto;                 /* 不压缩: 海报多了让整页滚, 别把最后一行切掉 */
+    display: flex; flex-direction: column;
+    margin-bottom: 0;
+  }
+  #page-market > .sec > h3 { flex: 0 0 auto; }
+  #page-market > .sec > #market {
+    flex: 0 0 auto;
+    margin-block: 0;
+    align-content: start;
+  }
+  /* 底部信息条：钉在窗口下沿。固定高度窗口里, 1 行海报下面本来是一片空白,
+     放一行真实信息(还剩几家没放出/哪天刷新)比留白干净。 */
+  #marketFoot {
+    flex: 0 0 auto; margin-top: auto;
+    padding-top: 9px; border-top: 2px dashed rgba(122,118,106,.24);
+    display: flex; align-items: baseline; gap: 10px;
+    font-size: 12px; font-weight: 700; color: #655F52;
+  }
+  #marketFoot .mf-right { margin-left: auto; color: #7A7365; }
+  #marketFoot:empty { display: none; }
+  /* 空态（在招公司为 0）：把一句话放到窗口正中，别让固定高度看起来像坏了 */
+  #page-market.market-empty-state > .sec { flex: 1 1 auto; }
+  #page-market.market-empty-state > .sec > #market {
+    flex: 1 1 auto; align-content: center;
+  }
+  #page-market.market-empty-state .market-empty {
+    text-align: center; color: #6E6A5E; line-height: 1.9; padding: 0 18px;
+  }
+
+  /* ── 滚动提示: 列表还有没显示完的部分时, 底边压一层纸色渐隐 ──
+     overlay 滚动条(Chrome Win11 默认)平时是看不见的, 光靠"被切断的一行"
+     玩家会以为卡了。渐隐挂在**不滚动**的 .sec 上, 才不会被内容带着走。 */
+  .cnt { font-family: -apple-system,"PingFang SC",sans-serif; font-size: 11px;
+    font-weight: 700; color: #6E6758; }
+  .cnt:empty { display: none; }
+  #page-interview > .sec:first-of-type { position: relative; }
+  #page-interview > .sec:last-of-type { position: relative; }
+  #page-interview > .sec:first-of-type::after {
+    content: ''; position: absolute; left: 0; right: 9px; bottom: 0; height: 46px;
+    pointer-events: none; opacity: 0; transition: opacity .18s;
+    background: linear-gradient(rgba(233,233,229,0), rgba(232,232,228,.92) 70%, rgba(231,231,227,.98));
+  }
+  #page-interview > .sec.more::after { opacity: 1; }
+
+  /* ── 修：offer 卡片文字在浅色主题下几乎看不见 ──
+     规则里写的是 .offer-note .on-name, 但 renderOffers() 生成的是 .o-name,
+     这个名字一直落在 `#content * { color: var(--txt) }` 的浅色继承上。
+     同一张卡上「我的 offer」总分也是同一个问题。 */
+  .offer-note .o-name { color: #23231D !important; }
+  /* 总分粘在 offer 列表底部: offer 多的时候它不该被滚走 */
+  #offerTotal {
+    position: sticky; bottom: 0; z-index: 2;
+    margin-top: -10px; padding: 16px 2px 5px;
+    /* 用渐隐代替虚线: 虚线正好切在被滚出来的半张卡中间, 像渲染坏了 */
+    background: linear-gradient(rgba(237,237,233,0) 0%, #EDEDE9 52%, #EDEDE9 100%);
+    border-top: none;
+    color: #4A463C !important;
+  }
+  .offer-note { border-color: rgba(122,118,106,.34) !important; }
+  .offer-note .stamp-plus { color: #A8403A !important; }
+
 </style>
 </head>
 <body>
@@ -2065,16 +2218,17 @@
         <h3>招聘市场 <span class="hint" id="marketHint">点公司投递 · 1 精力</span></h3>
         <div id="market"></div>
       </div>
+      <div id="marketFoot"></div>
     </div>
 
     <!-- 面试页 -->
     <div class="page" id="page-interview">
       <div class="sec">
-        <h3>已投公司 <span class="hint">黄=我削疑虑　红=它招人　越靠右越快</span></h3>
+        <h3>已投公司 <span class="cnt" id="appliedCount"></span> <span class="hint">黄=我削疑虑　红=它招人　越靠右越快</span></h3>
         <div id="applied"></div>
       </div>
       <div class="sec">
-        <h3>我的 offer</h3>
+        <h3>我的 offer <span class="cnt" id="offerCount"></span></h3>
         <div id="offerBox"></div>
       </div>
     </div>
@@ -3757,9 +3911,13 @@ function openScreen(name){
   sfx('event:/SFX/UI/PageFlip');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
+  // 固定窗口高度按页决定（见样式表 v27），窗口尺寸与内容多少无关
+  document.getElementById('content').dataset.page = name;
   document.getElementById('screenTitle').textContent = SCREEN_TITLE[name] || '';
   document.getElementById('screenOverlay').classList.add('show');
   document.body.classList.add('screen-open');
+  // 打开时才做布局，滚动提示必须在这之后量一次（隐藏时 scrollHeight 都是 0）
+  if (typeof refreshScrollHint === 'function') refreshScrollHint();
 }
 function closeScreen(){
   sfx('event:/SFX/UI/PageFlip');
@@ -3813,6 +3971,7 @@ function render(){
   renderMarket();
   renderApplied();
   renderOffers();
+  refreshScrollHint();
 
   document.getElementById('btnEndDay').disabled = s.phase !== 'playing';
 
@@ -3881,6 +4040,23 @@ function renderTodo(){
 function renderMarket(){
   const box = document.getElementById('market');
   box.innerHTML = '';
+  // 底部信息条：本季公司池还剩多少、下一批哪天放（固定高度窗口的下沿不能留白）
+  const foot = document.getElementById('marketFoot');
+  if(foot){
+    const day = currentDay();
+    const pend = s.deckPool.map(id => COMPANY_CONFIGS[id].unlockDay || 1).filter(d => d > day);
+    const nextD = pend.length ? Math.min.apply(null, pend) : null;
+    if(s.deckPool.length === 0){
+      foot.innerHTML = '<span>公司池已经全部放出来了</span>' +
+        '<span class="mf-right">第 ' + day + '/' + MAX_DAY + ' 天</span>';
+    }else{
+      foot.innerHTML = '<span>本季还有 ' + s.deckPool.length + ' 家没放出来</span>' +
+        '<span class="mf-right">' + (nextD != null ? '下一批：第 ' + nextD + ' 天' : '还没有解锁条件满足的公司') +
+        '　·　第 ' + day + '/' + MAX_DAY + ' 天</span>';
+    }
+  }
+  const mkPage = document.getElementById('page-market');
+  if(mkPage) mkPage.classList.toggle('market-empty-state', s.market.length === 0);
   if(s.market.length === 0){
     const day = currentDay();
     const pend = s.deckPool.map(id => COMPANY_CONFIGS[id].unlockDay || 1).filter(d => d > day);
@@ -3984,6 +4160,8 @@ function renderScreenMini(){
 
 function renderApplied(){
   const box = document.getElementById('applied');
+  const cnt = document.getElementById('appliedCount');
+  if(cnt) cnt.textContent = s.applied.length ? s.applied.length + ' 家' : '';
   box.innerHTML = '';
   if(s.applied.length === 0){ box.innerHTML = '<div class="applied-empty">还没投公司，去「市场」投一家。</div>'; return; }
   s.applied.forEach((c, i) => {
@@ -4012,6 +4190,8 @@ function renderApplied(){
 
 function renderOffers(){
   const box = document.getElementById('offerBox');
+  const cnt = document.getElementById('offerCount');
+  if(cnt) cnt.textContent = s.offers.length ? s.offers.length + ' 家' : '';
   if(s.offers.length === 0){ box.innerHTML = '<div class="offer-empty">还没有 offer，先把一家的疑虑削到 0。</div>'; return; }
   let html = '';
   s.offers.forEach(o => {
@@ -4021,6 +4201,18 @@ function renderOffers(){
   });
   html += '<div id="offerTotal">总分：' + s.totalOfferScore + ' 分</div>';
   box.innerHTML = html;
+}
+
+/* 固定窗口里, 列表底部还有没滚出来的内容时压一层渐隐 —— 提示"下面还有"。
+   overlay 滚动条平时不可见, 光靠被切断的一行会让玩家以为界面卡住了。 */
+function refreshScrollHint(){
+  const iv = document.getElementById('page-interview');
+  if(!iv) return;
+  const sec = iv.querySelector('.sec:first-of-type');
+  const list = document.getElementById('applied');
+  if(!sec || !list) return;
+  const more = list.scrollHeight - list.scrollTop - list.clientHeight > 6;
+  sec.classList.toggle('more', more);
 }
 
 function hurtFoe(){
@@ -4195,6 +4387,11 @@ syncSfxBtn();
 // ============ 事件 ============
 document.querySelectorAll('.desk-obj[data-screen]').forEach(o => o.onclick = () => openScreen(o.dataset.screen));
 document.getElementById('screenClose').onclick = closeScreen;
+// 固定窗口内的两个滚动区：滚的时候更新底部渐隐提示
+['applied'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('scroll', refreshScrollHint, { passive: true });
+});
 document.getElementById('btnEndDay').onclick = endDay;
 document.getElementById('btnRestart').onclick = () => showJobSelect();   // 修 bug：原来直接传 MouseEvent 会崩
 document.getElementById('draftSkip').onclick = skipDraft;
