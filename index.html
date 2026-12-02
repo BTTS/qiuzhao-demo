@@ -2088,6 +2088,117 @@
   }
   #page-interview > .sec.more::after { opacity: 1; }
 
+  /* ══ v28 卡组页 / 日历页 ══════════════════════════════════
+     书桌上的简历纸堆和台历原来是死的（.static），只能看数字。
+     现在点开各给一页：卡组看自己有哪些牌，日历看 30 天走到哪了。 */
+
+  /* ── 卡组页 ── */
+  #deckGrid {
+    display: flex; flex-wrap: wrap; gap: 18px 14px;
+    padding: 8px 2px 4px;
+  }
+  /* 复用战斗手牌 .bc（同一套纸卡美术），尺寸放大一档、点击看完整说明 */
+  #deckGrid .bc {
+    flex: 0 0 118px; min-height: 112px;
+  }
+  #deckGrid .bc.sel {
+    transform: translateY(-6px) rotate(0deg);
+    filter: drop-shadow(0 8px 10px rgba(43,43,43,.22));
+  }
+  #deckGrid .bc.sel::after {
+    content: ''; position: absolute; left: -4px; right: -4px; top: -4px; bottom: -4px;
+    border: 2.5px solid rgba(176,82,74,.62); border-radius: 8px; pointer-events: none;
+  }
+  #deckGrid .bc:nth-child(2n) { transform: rotate(0.9deg); }
+  #deckGrid .bc:nth-child(3n) { transform: rotate(-0.8deg); }
+  /* 同名卡的张数角标 */
+  .bqty {
+    position: absolute; right: -7px; top: -9px; min-width: 22px; height: 22px;
+    padding: 0 5px; border-radius: 99px; background: #C8746A; color: #FFF8F2;
+    border: 2px solid #F6F6F3; font-size: 12px; font-weight: 900; line-height: 18px;
+    text-align: center; letter-spacing: 0;
+  }
+  #deckNote {
+    margin-top: 14px; padding-top: 10px;
+    border-top: 2px dashed rgba(122,118,106,.24);
+    font-size: 12.5px; font-weight: 700; color: #4A463C; line-height: 1.9;
+  }
+  .deck-empty { font-size: 12.5px; color: #6E6A5E; padding: 18px 0; }
+  /* 底部说明里的牌名要与正文区分（`#content *` 会把裸 <b> 染成浅色） */
+  #deckNote b { color: #8E3A32; }
+
+  /* ── 日历页：6 列 × 5 行 = 30 天 ── */
+  #calGrid {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 8px; padding: 10px 2px 6px;
+  }
+  .cal-cell {
+    position: relative; aspect-ratio: 1.8 / 1;
+    background: linear-gradient(180deg, #FDFDFB 0%, #F1F1ED 100%);
+    border: 1.5px solid rgba(122,118,106,.30); border-radius: 4px;
+    display: flex; align-items: flex-start; justify-content: flex-start;
+    padding: 4px 7px;
+    font-size: 14px; font-weight: 800;
+    overflow: hidden;
+  }
+  /* 未来：数字更淡 */
+  .cal-cell.future { background: rgba(255,255,252,.62); }
+  /* 过去：整格压暗 + 手写叉 */
+  .cal-cell.past { background: linear-gradient(180deg, #F1F1EC 0%, #E9E9E4 100%); color: #A39D90; }
+  /* ⚠️ 这里必须带 #calGrid：`#content * { color: var(--txt) }` 是 ID 选择器,
+     裸类选择器（.cal-cell）一律压不过它 —— 第一版数字全被染成浅色看不见。 */
+  #calGrid .cal-cell > .d { color: #43403A !important; }
+  #calGrid .cal-cell.future > .d { color: #8A8478 !important; }
+  #calGrid .cal-cell.past > .d { color: #6B6557 !important; }
+  #calGrid .cal-cell.today > .d { color: #8E3A32 !important; }
+  .cal-cell.past::before,
+  .cal-cell.past::after {
+    content: ''; position: absolute; left: 15%; right: 15%; top: 50%; height: 2px;
+    background: rgba(176,82,74,.58); border-radius: 2px;
+  }
+  .cal-cell.past::before { transform: rotate(-23deg); }
+  .cal-cell.past::after  { transform: rotate(23deg); }
+  /* 叉别长得一模一样(每格同一角度像印刷图案), 按 3 组错开一点 */
+  .cal-cell:nth-child(3n)   .past::before { }
+  .cal-cell.past:nth-child(3n)::before { transform: rotate(-19deg); }
+  .cal-cell.past:nth-child(3n)::after  { transform: rotate(27deg); }
+  .cal-cell.past:nth-child(3n+1)::before { transform: rotate(-26deg); }
+  .cal-cell.past:nth-child(3n+1)::after  { transform: rotate(20deg); }
+  /* 数字压在叉上面, 加一圈纸色描边 -> 划掉后还认得出是第几天 */
+  .cal-cell > .d {
+    position: relative; z-index: 1;
+    text-shadow: 0 1px 0 rgba(255,255,252,.9);
+  }
+  /* 今天：红圈圈住 */
+  .cal-cell.today {
+    background: rgba(214,168,94,.16);
+    border-color: rgba(178,86,78,.72); border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(214,168,94,.18);
+  }
+  .cal-cell.today > .d { font-size: 15px; font-weight: 900; }
+  .cal-cell .tagname {
+    position: absolute; right: 5px; bottom: 4px;
+    font-size: 9.5px; font-weight: 900; letter-spacing: .5px;
+    color: #FFF8F2; background: #B2564E; border-radius: 3px; padding: 0 4px;
+  }
+  /* 每 5 天一个分组小标(左上角淡数字已够, 这里只加一条浅色分隔不做) */
+  #calNote {
+    margin-top: 12px; padding-top: 10px;
+    border-top: 2px dashed rgba(122,118,106,.24);
+    font-size: 12.5px; font-weight: 700; color: #4A463C; line-height: 1.9;
+    display: flex; gap: 18px; flex-wrap: wrap;
+  }
+  #calNote b { color: #A8403A; }
+  #calNote .ok { color: #5B7A5E; }
+
+  /* 台历 / 纸堆变可点后, 别被 `.desk-obj[data-screen] .obj-name { top:-16% }` 拽走位置 */
+  .desk-obj[data-obj="calendar"][data-screen] .obj-name {
+    display: block; top: -46%; left: 100%; transform: translateX(-50%);
+  }
+  .desk-obj[data-obj="papers"][data-screen] .obj-name {
+    display: block; top: 34%; left: 100%; transform: translateX(6%);
+  }
+
   /* ── 修：offer 卡片文字在浅色主题下几乎看不见 ──
      规则里写的是 .offer-note .on-name, 但 renderOffers() 生成的是 .o-name,
      这个名字一直落在 `#content * { color: var(--txt) }` 的浅色继承上。
@@ -2140,16 +2251,16 @@
       <!-- 物件热区：坐标 = 背景图内归一化坐标（tools/detect_rects.py 实测）
            图上已有全部美术, 这里只放透明热区 + 屏幕示意 UI -->
 
-      <!-- 台历 · 第几天 -->
-      <div class="desk-obj static" data-obj="calendar"
+      <!-- 台历 · 第几天（点开看整季日历） -->
+      <div class="desk-obj" data-obj="calendar" data-screen="calendar"
            style="left:11.9%;top:31.8%;width:13.0%;height:15.0%;">
-        <div class="obj-name" id="deskDay">第 1 天</div>
+        <div class="obj-name" id="deskDay">第 1 / 30 天</div>
       </div>
 
-      <!-- 简历纸堆 · 卡组张数 -->
-      <div class="desk-obj static" data-obj="papers"
+      <!-- 简历纸堆 · 卡组张数（点开看卡组） -->
+      <div class="desk-obj" data-obj="papers" data-screen="deck"
            style="left:10.1%;top:50.0%;width:20.0%;height:14.4%;">
-        <div class="obj-name" id="deskDeck">卡组 7 张</div>
+        <div class="obj-name" id="deskDeck">卡组 8 张</div>
       </div>
 
       <!-- 墙便利贴 · 今日待办 -->
@@ -2230,6 +2341,26 @@
       <div class="sec">
         <h3>我的 offer <span class="cnt" id="offerCount"></span></h3>
         <div id="offerBox"></div>
+      </div>
+    </div>
+
+    <!-- 卡组页（点书桌上的简历纸堆打开） -->
+    <div class="page" id="page-deck">
+      <div class="sec">
+        <h3>我的卡组 <span class="cnt" id="deckCount"></span>
+            <span class="hint">同名卡合并计数 · 上限 10 张</span></h3>
+        <div id="deckGrid"></div>
+        <div id="deckNote"></div>
+      </div>
+    </div>
+
+    <!-- 日历页（点书桌上的台历打开） -->
+    <div class="page" id="page-calendar">
+      <div class="sec">
+        <h3>秋招日历 <span class="cnt" id="calCount"></span>
+            <span class="hint">划掉的是已经过去的日子</span></h3>
+        <div id="calGrid"></div>
+        <div id="calNote"></div>
       </div>
     </div>
   </div>
@@ -3906,7 +4037,8 @@ function handleBattleEnd(){
 }
 
 // ============ 屏幕打开 / 关闭（书桌物件入口） ============
-const SCREEN_TITLE = { today:'今日待办', market:'招聘市场', interview:'已投公司' };
+const SCREEN_TITLE = { today:'今日待办', market:'招聘市场', interview:'已投公司',
+                       deck:'我的卡组', calendar:'秋招日历' };
 function openScreen(name){
   sfx('event:/SFX/UI/PageFlip');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -3918,6 +4050,9 @@ function openScreen(name){
   document.body.classList.add('screen-open');
   // 打开时才做布局，滚动提示必须在这之后量一次（隐藏时 scrollHeight 都是 0）
   if (typeof refreshScrollHint === 'function') refreshScrollHint();
+  // 卡组/日历是"按需看"的页面，开的时候现渲染一次，别指望上一次 render()
+  if (name === 'deck' && typeof renderDeck === 'function'){ deckPick = null; renderDeck(); }
+  if (name === 'calendar' && typeof renderCalendar === 'function') renderCalendar();
 }
 function closeScreen(){
   sfx('event:/SFX/UI/PageFlip');
@@ -3953,7 +4088,7 @@ function render(){
     ib.dataset.zero = s.applied.length ? '0' : '1';
     ib.classList.toggle('zero', s.applied.length === 0);
   }
-  document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' 天';
+  document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' / ' + MAX_DAY + ' 天';
   document.getElementById('deskDeck').textContent = '卡组 ' + s.resumeDeck.length + ' 张';
   renderScreenMini();
   document.getElementById('hudScore').textContent = s.totalOfferScore;
@@ -3971,6 +4106,8 @@ function render(){
   renderMarket();
   renderApplied();
   renderOffers();
+  renderDeck();
+  renderCalendar();
   refreshScrollHint();
 
   document.getElementById('btnEndDay').disabled = s.phase !== 'playing';
@@ -4203,6 +4340,104 @@ function renderOffers(){
   box.innerHTML = html;
 }
 
+/* ══ 卡组页：现在手里有哪些牌 ══════════════════════════════
+   数据源就是 s.resumeDeck（一副牌的 id 列表），所以页面上看到的就是
+   面试时真正会洗进抽牌堆的东西。同名牌合并成一张 + 「×N」角标。 */
+let deckPick = null;      // 卡组页点开的是哪张牌（再点一次取消）
+function renderDeck(){
+  const grid = document.getElementById('deckGrid');
+  const cnt  = document.getElementById('deckCount');
+  const note = document.getElementById('deckNote');
+  if(!grid) return;
+  // 过滤掉不在卡表里的 id：数据脏了顶多少显示一张，不能让整个 render() 崩
+  const deck = ((s && s.resumeDeck) ? s.resumeDeck : []).filter(id => !!CARD_CONFIGS[id]);
+  if(cnt) cnt.textContent = deck.length ? deck.length + ' / ' + DECK_SOFT_CAP + ' 张' : '';
+  if(!deck.length){
+    grid.innerHTML = '<div class="deck-empty">还没有牌，开局会给一副初始卡组。</div>';
+    if(note) note.textContent = '';
+    return;
+  }
+
+  // 同名合并（顺序按首次出现记，之后统一排序）
+  const qty = {}, ids = [];
+  deck.forEach(id => {
+    if(qty[id] == null){ qty[id] = 0; ids.push(id); }
+    qty[id]++;
+  });
+  // 选中的牌被换掉了就别再挂着说明
+  if(deckPick && ids.indexOf(deckPick) < 0) deckPick = null;
+  // 展示 → 心态 → 技能 → 状态；同类按费用从高到低，再按名字
+  const TYPE_ORDER = ['show', 'mind', 'skill', 'status'];
+  ids.sort((a, b) => {
+    const ca = CARD_CONFIGS[a], cb = CARD_CONFIGS[b];
+    const ta = TYPE_ORDER.indexOf(ca.type), tb = TYPE_ORDER.indexOf(cb.type);
+    if(ta !== tb) return ta - tb;
+    if(ca.cost !== cb.cost) return cb.cost - ca.cost;
+    return ca.name.localeCompare(cb.name, 'zh');
+  });
+
+  grid.innerHTML = ids.map(id => {
+    const cfg = CARD_CONFIGS[id], ts = TYPE_STYLE[cfg.type];
+    return '<div class="bc ' + cfg.type + (deckPick === id ? ' sel' : '') + '" data-card="' + id + '">' +
+      '<div class="bcost">' + cfg.cost + '</div>' +
+      (qty[id] > 1 ? '<div class="bqty">×' + qty[id] + '</div>' : '') +
+      '<div class="btype">' + ts.label + '</div>' +
+      '<div class="bname">' + cfg.name + '</div>' +
+      '<div class="bshort">' + cfg.short + '</div>' +
+    '</div>';
+  }).join('');
+  // 点一张卡 -> 底下显示它的完整说明；再点一次收起
+  grid.querySelectorAll('.bc').forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.card;
+      deckPick = (deckPick === id) ? null : id;
+      renderDeck();
+    };
+  });
+
+  if(note){
+    if(deckPick && CARD_CONFIGS[deckPick]){
+      const c = CARD_CONFIGS[deckPick];
+      note.innerHTML = '<b>' + c.name + '</b>（' + TYPE_STYLE[c.type].label + ' · ' + c.cost + ' 费' +
+        (qty[deckPick] > 1 ? ' · 卡组里有 ' + qty[deckPick] + ' 张' : '') + '）<br>' + c.desc;
+    } else {
+      note.innerHTML = (deck.length >= DECK_SOFT_CAP
+          ? '卡组已经满了（' + deck.length + ' / ' + DECK_SOFT_CAP + '），再换卡要先弃掉一张。'
+          : '卡组 ' + deck.length + ' / ' + DECK_SOFT_CAP + ' 张，还没满 —— 攒经历时可以加牌。') +
+        '<br>面试时从这副牌里洗牌抽，抽牌堆空了会把弃牌堆洗回去。牌越薄，抽到关键牌越稳。点一张卡看完整效果。';
+    }
+  }
+}
+
+/* ══ 日历页：30 天走到哪了 ══════════════════════════════════
+   过去的日子整格划叉，今天就一个红圈，未来的留白。
+   currentDay() 是 1 → 30，第 30 天结束结算。 */
+function renderCalendar(){
+  const grid = document.getElementById('calGrid');
+  const cnt  = document.getElementById('calCount');
+  const note = document.getElementById('calNote');
+  if(!grid) return;
+  const today = (typeof s !== 'undefined' && s) ? currentDay() : 1;
+  let html = '';
+  for(let d = 1; d <= MAX_DAY; d++){
+    const cls = d < today ? ' past' : (d === today ? ' today' : ' future');
+    html += '<div class="cal-cell' + cls + '">' +
+      '<span class="d">' + d + '</span>' +
+      (d === today ? '<span class="tagname">今天</span>' : '') +
+    '</div>';
+  }
+  grid.innerHTML = html;
+
+  const passed = Math.max(0, today - 1), left = Math.max(0, MAX_DAY - today);
+  if(cnt) cnt.textContent = '第 ' + today + ' / ' + MAX_DAY + ' 天';
+  if(note){
+    note.innerHTML =
+      '<span>已过 <b>' + passed + '</b> 天</span>' +
+      '<span>还剩 <b>' + left + '</b> 天</span>' +
+      (left === 0 ? '<span class="ok">今天是最后一天，今晚结算</span>' : '');
+  }
+}
+
 /* 固定窗口里, 列表底部还有没滚出来的内容时压一层渐隐 —— 提示"下面还有"。
    overlay 滚动条平时不可见, 光靠被切断的一行会让玩家以为界面卡住了。 */
 function refreshScrollHint(){
@@ -4428,7 +4663,7 @@ document.getElementById('bEndInterview').onclick = endInterview;
 const GUIDE = [
   { t:'目标', p:'30 天秋招季。投公司、打面试、拿 offer、冲高分，同时守住「信心」别归零。' },
   { t:'先选岗位', p:'开局选一个岗位。技术/产品/设计是标准岗（主修一个维度）；运营/数据是进阶岗。岗位决定初始卡组和「质变」被动。' },
-  { t:'书桌与三个屏幕', p:'主界面是一张书桌：点电脑投简历、点手机看已投公司、点便利贴看今日待办、点日历看第几天。' },
+  { t:'书桌与三个屏幕', p:'主界面是一张书桌：点电脑投简历、点手机看已投公司、点便利贴看今日待办。左边台历点开是整季日历（过去的日子会被划掉），台历下面那摞纸点开是你的卡组。' },
   { t:'卡牌战斗', p:'出牌把「疑虑」削到 0 就录用；「护盾」先挡「心态」伤害。打不过点左上「结束面试」止损，疑虑保留。' },
   { t:'面试官招牌技', p:'每家公司的面试官不一样，招牌技也不一样：档案袋「按流程走」、打印机「批量打印/叠印」、电脑「压力面试/蓝屏」、摄像头「全程监控/红灯警告/两阶段」。' },
   { t:'连击爆发', p:'同一家连续削到疑虑会累积连击，连到第 3 次开战疑虑直接 -3，越打越顺。' },
