@@ -732,6 +732,34 @@
   .jc-mut span { color: #5f5a4e; font-weight: 600; }
   .jc-deck { margin-top: 7px; font-size: 10px; color: var(--muted); font-weight: 700; line-height: 1.5; }
 
+  /* ===== 难度档 A0–A4 选择条（v39）===== */
+  #diffBar { margin: 0 0 18px; padding: 12px 14px 11px; background: #F5F3EC;
+             border: 2px solid rgba(43,43,43,.22); border-radius: 4px; }
+  #diffBar .diff-head { font-size: 12.5px; font-weight: 800; color: #3A3A38; margin-bottom: 9px; }
+  #diffBar .diff-head b { color: #B45C52; font-weight: 800; }
+  #diffList { display: flex; gap: 8px; flex-wrap: wrap; }
+  .diff-chip { flex: 1 1 140px; min-width: 140px; cursor: pointer; background: #FFFFFF;
+               border: 2px solid rgba(43,43,43,.26); border-radius: 4px; padding: 7px 9px 6px;
+               transition: transform .13s, border-color .13s, box-shadow .13s, background .13s; }
+  .diff-chip:hover { transform: translateY(-2px); border-color: #3A3A38; }
+  .diff-chip.on { border-color: #B45C52; background: #FDF1EE; box-shadow: 2px 3px 0 rgba(180,92,82,.16); }
+  .diff-chip .dc-lv { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; color: #3A3A38; }
+  .diff-chip.on .dc-lv { color: #B45C52; }
+  .diff-chip .dc-nm { font-size: 10.5px; font-weight: 800; color: #5F5A4E; margin-left: 3px; }
+  .diff-chip .dc-tag { display: block; font-size: 9.5px; font-weight: 700; color: #8A8373; margin-top: 1px;
+                       white-space: nowrap; letter-spacing: -.2px; }
+  #diffBar .diff-tip { margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed rgba(43,43,43,.18);
+                       font-size: 10.5px; font-weight: 700; color: #5F5A4E; line-height: 1.55; }
+  /* 窄屏：五个档位挤一行放不下，缩到三列并允许系数换行（否则 nowrap 会横向溢出） */
+  @media (max-width: 620px) {
+    #diffBar { padding: 10px 11px 9px; }
+    #diffList { gap: 6px; }
+    .diff-chip { flex: 1 1 84px; min-width: 84px; padding: 6px 8px 5px; }
+    .diff-chip .dc-lv { font-size: 15px; }
+    .diff-chip .dc-nm { font-size: 9.5px; margin-left: 2px; }
+    .diff-chip .dc-tag { font-size: 9px; white-space: normal; letter-spacing: 0; }
+  }
+
   /* 攒经历 · 三选一 */
   #draftMask { position: fixed; inset: 0; z-index: 36; background: rgba(43,43,43,.62); display: none;
                align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
@@ -2546,6 +2574,11 @@
   <div id="jobPanel">
     <h2>你想以哪个岗位参加秋招？</h2>
     <p class="job-sub">岗位决定初始卡组与质变被动，开局后不可更换</p>
+    <div id="diffBar">
+      <div class="diff-head">秋招难度 <b id="diffNow">A2 · 平稳年</b></div>
+      <div id="diffList"></div>
+      <div class="diff-tip" id="diffTip"></div>
+    </div>
     <div id="jobList"></div>
   </div>
 </div>
@@ -2803,38 +2836,79 @@ const COMPANY_CONFIGS = {
 };
 // 限时面试是独立事件，不参与随机排池
 const COMPANY_DECK = Object.keys(COMPANY_CONFIGS).filter(id => !COMPANY_CONFIGS[id].limited);
+/* v37: 所有公司疑虑 ×1.5（小厂 22→33、中厂 34→51、大厂 50→75、顶流 70→105）。
+   起因是「调专属卡数值能不能平衡」——实测不能：战斗只有 2.1 回合、疑虑 22 点，
+   单张牌削 4→3 只让回合数从 2.28 变 2.25，被取整吃光，赛季均分差 1.6 分（在噪声里）。
+   而同样改 1 点，在疑虑 ×2（3.3 回合）时值 4 分、×3（4.1 回合）时值 5.5 分。
+   所以要让卡牌数值成为杠杆，得先把战斗拉长。×1.5 后是 3.1 回合，接近杀戮尖塔普通战斗的节奏。
+   同时把敌方伤害调到 ×0.75（TIER_DMG_MUL 里），抵消战斗变长带来的掉血，总难度基本不变。 */
+const DOUBT_SCALE = 1.5;
+Object.keys(COMPANY_CONFIGS).forEach(id => {
+  COMPANY_CONFIGS[id].doubt = Math.round(COMPANY_CONFIGS[id].doubt * DOUBT_SCALE);
+});
 const HIRE_THRESHOLD = 15, MARKET_SIZE = 3;
 
-// ===== 赛季形势（老G v7「每局太像」的对策）=====
-// 现在 44% 的季操作序列完全相同、公司集合重合 56%，根因是「每天固定面试4+刷题2」。
-// 每季开局随机一个形势，直接改整季节奏，让每局的手感不一样。
+// ===== 难度档 A0–A4（v39 对标杀戮尖塔 Ascension，但编号反过来：A0 最难）=====
+/* 原来是「每季随机抽一个年景」，玩家感受到的是运气不是挑战：看不到数值、不能选、同一档位
+   一季能跑出 30% 和 57% 两个数。改成玩家开局主动选难度，年景就是难度档本身。
+   编号约定（用户定的，与杀戮尖塔 A0 最易相反）：A0 最难 → A4 最易，默认 A2。
+
+   v38 教训保留在这里：
+   ① 主难度只压在「疑虑」和「伤害」两层。心态池 ±2 只值 2% 总血量，回血 ±1 值 25%
+      —— 四层是相乘关系，一起动就是断崖（第一版 1.25/1.30/-6/2 直接 100% 死、均分 18）。
+   ② 疑虑的杠杆比伤害更平滑：伤害 0.7~0.9 死率全挤在 7-17%（身体扛得住，死因变成日程），
+      疑虑 0.75→1.30 能把死率从 7% 拉到 77%（战斗变长 → 精力被吃 → 打得少 → 分低）。
+   ③ 实测五档（tech 30 季，单档定标）：
+      A0 1.25/1.15 → 死 63% / 均分 45.2
+      A1 1.12/1.05 → 死 40% / 均分 50.7
+      A2 1.00/1.00 → 死 27% / 均分 56.0
+      A3 0.92/0.88 → 死 10% / 均分 66.9
+      A4 0.80/0.75 → 死 3%  / 均分 70.3
+   剩 3% 死是地板：即使伤害压到 0.75，三条线各招满一次仍会扣光 3 点信心，这是日程压力不是战斗压力。 */
 const SEASON_MODS = [
-  { id:'normal', w:36, name:'平稳年', icon:'📅', desc:'没有额外变数' },
-  { id:'boom',   w:16, name:'扩招年', icon:'📈', desc:'市场多一个位置，公司招得更慢' },
-  { id:'winter', w:16, name:'寒冬年', icon:'❄️', desc:'公司招得更快，抢不到就没了' },
-  { id:'grind',  w:16, name:'内卷年', icon:'🔥', desc:'所有公司疑虑 +15%' },
-  // 试过「直招年（面试 3 精力，一天两场）」：实测均分飙到 92-109、池子被打空
-  // （30 天能打 60 场 > 池子 44 家）。面试成本是这套经济最敏感的旋钮，不能当修饰符。
-  { id:'shrink', w:16, name:'缩招年', icon:'📉', desc:'市场只有 2 个位置，必须更挑剔' },
+  { id:'grind',  level:'A0', name:'内卷年', icon:'🔥', short:'最难',
+    desc:'疑虑 ×1.22、出题伤害 ×1.12，公司招得也最快。最难的一档。',
+    doubtMul:1.22, dmgMul:1.12, poolDelta:0, regen:3 },
+  { id:'winter', level:'A1', name:'寒冬年', icon:'❄️', short:'偏难',
+    desc:'疑虑 ×1.12、出题伤害 ×1.06，公司招得快一点。',
+    doubtMul:1.12, dmgMul:1.06, poolDelta:0, regen:3 },
+  { id:'normal', level:'A2', name:'平稳年', icon:'📅', short:'标准',
+    desc:'标准难度，没有额外修正。',
+    doubtMul:1.00, dmgMul:1.00, poolDelta:0, regen:3 },
+  { id:'boom',   level:'A3', name:'扩招年', icon:'📈', short:'偏易',
+    desc:'疑虑 ×0.96、出题伤害 ×0.92，市场多一个位置、公司招得更慢。',
+    doubtMul:0.96, dmgMul:0.92, poolDelta:0, regen:3 },
+  { id:'shrink', level:'A4', name:'好年景', icon:'🌤', short:'最易',
+    desc:'疑虑 ×0.85、出题伤害 ×0.80，市场多一个位置、公司招得最慢。',
+    doubtMul:0.85, dmgMul:0.80, poolDelta:0, regen:3 },
 ];
+// 开局难度：玩家在岗位面板上选，写进 SELECTED_DIFF，startSeason 读它
+let SELECTED_DIFF = 'normal';
+try {   // 记住上次选的档位（无效值直接丢掉，否则芯片高亮会落空）
+  const _d = localStorage.getItem('qz_diff');
+  if(_d && SEASON_MODS.some(m => m.id === _d)) SELECTED_DIFF = _d;
+} catch(e){}
+function diffById(id){ return SEASON_MODS.find(m => m.id === id) || normalMod(); }
+// 兜底固定回平稳年：SEASON_MODS 按难度排序，第一个是最难的「内卷年」，
+// 早先的 `return SEASON_MODS[0]` 一旦落到兜底就会把玩家扔进最难档
+function normalMod(){ return SEASON_MODS.find(m => m.id === 'normal') || SEASON_MODS[0]; }
+// 保留随机版本给模拟器做「随机难度混跑」；正式玩法用 SELECTED_DIFF
 function rollSeasonMod(){
-  const total = SEASON_MODS.reduce((a,m)=>a+m.w,0);
-  let r = Math.random()*total;
-  for(const m of SEASON_MODS){ r -= m.w; if(r <= 0) return m; }
-  return SEASON_MODS[0];
+  return diffById(SELECTED_DIFF);
 }
 function marketSize(){
   if(!s || !s.mod) return MARKET_SIZE;
-  if(s.mod.id === 'boom') return MARKET_SIZE + 1;
-  if(s.mod.id === 'shrink') return Math.max(2, MARKET_SIZE - 1);
+  // v39: 只有偏易档（A3/A4）加位置。原来 A4 是「缩招年 -1 位」，实测反而让分数低于 A3
+  // —— 少一个位置 = 少能投的公司 = 分低，这不是"更容易"。
+  if(s.mod.id === 'boom' || s.mod.id === 'shrink') return MARKET_SIZE + 1;
   return MARKET_SIZE;
 }
 function hireSpeedOf(id){
   const base = COMPANY_CONFIGS[id].hireSpeed;
   if(!s || !s.mod) return base;
-  if(s.mod.id === 'boom') return Math.max(1, base - 1);
-  if(s.mod.id === 'winter') return base + 2;
-  if(s.mod.id === 'shrink') return Math.max(1, base - 1);   // 缩招年：位少但招得慢，不至于全丢
+  if(s.mod.id === 'grind')  return base + 2;              // A0：招最快，线最容易招满
+  if(s.mod.id === 'winter') return base + 1;              // A1
+  if(s.mod.id === 'boom' || s.mod.id === 'shrink') return Math.max(1, base - 1);
   return base;
 }
 function interviewCost(){ return INTERVIEW_COST; }
@@ -2842,12 +2916,58 @@ function energyLimit(){ return energyCap(); }
 // 评级可达系数：30 天约能拿到全部 offer 的 45%（扩池后自动适配，实测需校准）
 const RANK_REACH = 0.75;  // maxScore = 池子总分 × 可达率（扩池 44 家后实测玩家能拿 71-73 / 池子 99）
 const MAX_DAY = 30, MAX_ENERGY = 7, MAX_CONFIDENCE = 3, MAX_STAT = 3, DECK_SOFT_CAP = 10, EXP_UPGRADE = 8;
+/* ===== v33 难度开关：信心系统的四个旋钮 =====
+   默认值 = 原有行为（等于没改）。之所以写成对象，是因为这四个数散在 4 处硬编码里，
+   模拟器要在同一页面连跑多组对照（回血 1/0、免扣 1/0、招满扣 1/0），散着没法做 AB。
+   const 对象的属性可以改，const 基本类型不行，所以这里用对象而不是 4 个 let。 */
+const BALANCE = {
+  confWinGain: 1,      // 拿一个 offer 回几点信心
+  confFailFree: 1,     // 每季前 N 次「战斗失败」免扣信心（不是免所有掉信心）
+  confTopFree: true,   // 顶流战败是否免扣（顶流是挑战，输了只损机会）
+  confFullCost: 1,     // 一条线招满/限时超时，扣几点信心
+  /* --- v35 岗位专项旋钮：只用来做 AB 对照，落定后会把选中的值写死回机制里 --- */
+  shieldAbsorbCap: 3,  // 单次护盾吸收上限（v4 注释写的就是 3，代码一直没实现）
+  designAbsorbCap: 5,  // 设计岗专属吸收上限：让「盾特别能扛」成为它区别于其他四岗的标识
+  designShieldBonus: 2,// 设计岗额外护盾（修吸收上限后 buildUp 断供，需要补量）
+  designRegen: 0,      // 设计岗每回合额外回盾
+  buildUpCap: 4,       // 厚积薄发每回合转化上限（原硬编码 4）
+  /* 产品岗是五岗里唯一「先付出才能拿到收益」的机制：得先花能量打技能牌，后面的展示牌才变强。
+     而「多抽 1 张」原本要表达力满级 3 才生效 = 前中期等于没有。这两个数决定它的启动速度。 */
+  productHandAt: 3,        // 「思维导图」多抽 1 张的表达力门槛
+  productSkillBonusCap: 4, // 「调研支撑」每张技能牌给后续展示牌的加成上限
+  /* 实测：step 1→2、上限 3→4 的效果和「能量 +1」持平（55.9 vs 55.7 分），
+     但失败率从 55% 降到 40%，而且不用改能量 —— 3 点能量是五岗通用的节奏，动它等于把产品做成另一个游戏。
+     step 3 反而崩到 37 分：加成过高时打牌顺序失衡，技能牌挤掉展示牌本身。 */
+  productSkillBonusStep: 2,// 「调研支撑」每张技能牌给后续展示牌加几点（原硬编码 +1）
+  /* 产品岗的特色是「越打越强」，但要滚到后期得先活过前期。
+     实测它在伤害 ×2 下平均 17-21 场就死（其他岗 29 场），根本到不了爆发期。
+     给它更多心态容量 = 买时间，比堆输出更贴合「厚积薄发」的定位。 */
+  productMindBonus: 10,    // 产品岗心态池额外容量
+  productEnergyBonus: 0,   // 产品岗每回合额外战斗能量（试过 +1：和「技能加成 step2」效果持平但失败率更高，已回退）
+  dataMindPenalty: 0,  // 数据岗心态池少几点（控场太强，用体质削）
+};
 const APPLY_COST = 1, INTERVIEW_COST = 4, PREPARE_COST = 2;
 // 战斗给多少经验：它是当前“三维自动拉满”的来源，调这个是日程层的总闸
 let EXP_WIN = 2, EXP_LOSS = 0;   // 输不给经验：避免“打输了也能变强”
-const BATTLE_ENERGY = 3, BATTLE_MIND = 12, HAND_SIZE = 5;
-// 老G 评审 P0-3：难度差异要体现在"每回合威胁"，不只是回合数
-const TIER_DMG_MUL = { small:1, mid:1.5, big:2, top:2.5 };
+const BATTLE_ENERGY = 3, HAND_SIZE = 5;
+/* v33: 心态从 const 改成 let —— 实测「抬疑虑」只把战斗从 2.8 回合拉到 4.7 回合，
+   败率仅 1.1%→5%，因为心态 12 点永远没被打穿。
+   心态是本作唯一能造出"打不过"的旋钮（疑虑只管缩短/拉长战斗），所以要能扫。 */
+let BATTLE_MIND = 12;
+/* ===== v34: 赛季心态池（对标杀戮尖塔的血量）=====
+   原来心态每场重置满 12，30 天打 29 场之间毫无压力 —— 这一场多掉 5 点，下一场照样满血。
+   杀戮尖塔的难度主体就是这件事：血量跨战斗累积，前面打崩了自己，后面就死在血不够上。
+   改法：心态进赛季池，每场只从池里领，打完把损失扣回池里，每天睡一觉回一点。
+   MIND_BATTLE_CAP 保留单场 12 的手感上限，池再厚也不会一场多带（否则等于没改）。 */
+const MIND_POOL_MAX = 30;     // 赛季心态池上限
+const MIND_REGEN_DAY = 3;     // 每天结束恢复
+const MIND_BATTLE_CAP = 12;   // 单场能领的上限（原 BATTLE_MIND 值）
+// v35: 原 1/1.5/2/2.5 → 2/3/4/5。实测伤害是唯一能把「心态池」真正消耗掉的旋钮：
+//   抬疑虑只把战斗从 2.8 回合拉到 5.9 回合，败率仍只有 13%；
+//   伤害 ×2 之后每场平均掉 4-5 点心态，30 天 29 场才开始有累积压力。
+// v37: 再乘 0.75（→ 1.5/2.25/3/3.75）。因为疑虑 ×1.5 把战斗从 2.1 拉到 3.1 回合，
+//   掉血会跟着涨一截，降 25% 伤害正好抵消，总难度基本不变（实测均分 70.2→66.6）。
+const TIER_DMG_MUL = { small:1.5, mid:2.25, big:3, top:3.75 };
 // 难度成长 ①：敌方疑虑随天数涨。按档位分层——小厂几乎不涨（教学期），顶流涨最快（决战期）
 let DOUBT_GROWTH = { small:0.01, mid:0.015, big:0.025, top:0.05 };
 // 难度成长 ②：敌方伤害随回合涨（每 N 回合 +1，压制「攒牌一回合秒杀」）
@@ -2935,7 +3055,7 @@ const JOB_MILESTONE = {
 };
 const MUTATION_INFO = {
   hardcoreCombo: { name:'硬核连击', text:'Lv2：同回合第 2 张展示牌额外 −1；Lv3：第 2 张起每张额外 −1' },
-  mindMap:       { name:'思维导图', text:'每回合多抽 1 张（手牌 5→6）；本回合每打 1 张技能牌，后续展示牌额外 −1（最多 +3）' },
+  mindMap:       { name:'思维导图', text:'每回合多抽 1 张（手牌 5→6）；本回合每打 1 张技能牌，后续展示牌额外 −2（最多 −4）' },
   buildUp:       { name:'厚积薄发', text:'每回合结束，按当前护盾转成疑虑削减（不消耗护盾）。抗压 Lv1 起生效，Lv3 转化率 30%' },
   netWide:       { name:'人脉广',   text:'投递数里程碑解锁（0/5/10/15）' },
   fullControl:   { name:'全知控场', text:'面试数里程碑解锁（0/3/6/10）' },
@@ -2960,7 +3080,7 @@ const CARD_CONFIGS = {
   misc:       { name:'补充材料', type:'skill',  rarity:'common', job:null, cost:1, keywords:[],              short:'抽1',           desc:'抽 1 张。（中性牌，用于稀释卡组、增加抽牌随机性）', effects:[{t:'drawCard',v:1}] },
 
   /* ===== 技术岗 10 张 ===== */
-  bagu:       { name:'八股背诵', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['project'],     short:'疑虑-4',        desc:'疑虑 -4。',                                        effects:[{t:'reduceDoubt',v:4}] },
+  bagu:       { name:'八股背诵', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['project'],     short:'疑虑-3',        desc:'疑虑 -3。',                                        effects:[{t:'reduceDoubt',v:3}] },
   leetcode:   { name:'力扣刷题', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['competition'], short:'疑虑-3·展示-1费', desc:'疑虑 -3；本回合后续展示牌 -1 费。',              effects:[{t:'reduceDoubt',v:3},{t:'reduceCost',v:1}] },
   whiteboard: { name:'白板推导', type:'show',   rarity:'common', job:'tech', cost:1, keywords:['express'],     short:'疑虑-2·护盾+2', desc:'疑虑 -2，护盾 +2。',                               effects:[{t:'reduceDoubt',v:2},{t:'gainShield',v:2}] },
   sysdesign:  { name:'系统设计', type:'show',   rarity:'fine',   job:'tech', cost:2, keywords:['project'],     short:'疑虑-4·抽1',    desc:'疑虑 -4，抽 1 张。',                               effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}] },
@@ -2973,15 +3093,15 @@ const CARD_CONFIGS = {
 
   /* ===== 产品岗 10 张 ===== */
   reqdoc:     { name:'需求文档', type:'skill',  rarity:'common', job:'product', cost:1, keywords:['project'],  short:'抽2',           desc:'抽 2 张。',                                        effects:[{t:'drawCard',v:2}] },
-  persona:    { name:'用户画像', type:'skill',  rarity:'common', job:'product', cost:1, keywords:['project'],  short:'看牌库顶3',     desc:'查看牌库顶 3 张。',                                effects:[{t:'peekDeck',v:3}] },
-  competitor: { name:'竞品分析', type:'show',   rarity:'common', job:'product', cost:1, keywords:['project'],  short:'疑虑-2·复制展示', desc:'疑虑 -2；复制本场上一张展示牌的效果。',           effects:[{t:'reduceDoubt',v:2},{t:'copyShow',v:1}] },
-  usresearch: { name:'用户调研', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-3·抽2',    desc:'疑虑 -3，抽 2 张。',                               effects:[{t:'reduceDoubt',v:3},{t:'drawCard',v:2}] },
-  review:     { name:'需求评审', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-4·技能0费', desc:'疑虑 -4；本回合技能牌 0 费。',                   effects:[{t:'reduceDoubt',v:4},{t:'reduceSkillCost',v:9,scope:'turn'}] },
+  persona:    { name:'用户画像', type:'show',   rarity:'common', job:'product', cost:1, keywords:['project'],  short:'疑虑-5·看牌库顶2', desc:'疑虑 -5；查看牌库顶 2 张。',                        effects:[{t:'reduceDoubt',v:5},{t:'peekDeck',v:2}] },
+  competitor: { name:'竞品分析', type:'show',   rarity:'common', job:'product', cost:1, keywords:['project'],  short:'疑虑-5·复制展示', desc:'疑虑 -5；复制本场上一张展示牌的效果。',           effects:[{t:'reduceDoubt',v:5},{t:'copyShow',v:1}] },
+  usresearch: { name:'用户调研', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-5·抽2',    desc:'疑虑 -5，抽 2 张。',                               effects:[{t:'reduceDoubt',v:5},{t:'drawCard',v:2}] },
+  review:     { name:'需求评审', type:'show',   rarity:'fine',   job:'product', cost:2, keywords:['project'],  short:'疑虑-6·技能0费', desc:'疑虑 -6；本回合技能牌 0 费。',                   effects:[{t:'reduceDoubt',v:6},{t:'reduceSkillCost',v:9,scope:'turn'}] },
   analysis:   { name:'数据分析', type:'skill',  rarity:'fine',   job:'product', cost:1, keywords:['competition'], short:'抽1·下回合+1精力', desc:'抽 1；下回合精力 +1。',                     effects:[{t:'drawCard',v:1},{t:'gainEnergyNext',v:1}] },
   pmind:      { name:'产品思维', type:'status', rarity:'rare',   job:'product', cost:1, keywords:['express'],  short:'本场技能-1费',  desc:'本场面试：技能牌费用 -1。',                        effects:[{t:'reduceSkillCost',v:1,scope:'battle'}] },
-  prototype:  { name:'原型图',   type:'show',   rarity:'rare',   job:'product', cost:2, keywords:['work'],     short:'疑虑-5·每技能牌-1', desc:'疑虑 -5；本场每打 1 张技能牌，疑虑额外 -1（累计）。', effects:[{t:'reduceDoubt',v:5},{t:'scaleBySkillPlayed',v:1}] },
+  prototype:  { name:'原型图',   type:'show',   rarity:'rare',   job:'product', cost:2, keywords:['work'],     short:'疑虑-7·每技能牌-1', desc:'疑虑 -7；本场每打 1 张技能牌，疑虑额外 -1（累计）。', effects:[{t:'reduceDoubt',v:7},{t:'scaleBySkillPlayed',v:1}] },
   upward:     { name:'向上管理', type:'skill',  rarity:'rare',   job:'product', cost:1, keywords:['referral'], short:'展示+1·抽2',    desc:'本场展示牌疑虑 +1，抽 2 张。',                     effects:[{t:'buffShow',v:1},{t:'drawCard',v:2}] },
-  unicorn:    { name:'独角兽产品', type:'show', rarity:'legend', job:'product', cost:3, keywords:['work'],     short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+  unicorn:    { name:'独角兽产品', type:'show', rarity:'legend', job:'product', cost:3, keywords:['work'],     short:'疑虑-12·抽2',   desc:'疑虑 -12，抽 2 张。',                              effects:[{t:'reduceDoubt',v:12},{t:'drawCard',v:2}] },
 
   /* ===== 设计岗 10 张 ===== */
   portfolio:  { name:'作品集',   type:'show',   rarity:'common', job:'design', cost:1, keywords:['work'],      short:'疑虑-3·护盾+3', desc:'疑虑 -3，护盾 +3。',                               effects:[{t:'reduceDoubt',v:3},{t:'gainShield',v:3}] },
@@ -2996,16 +3116,16 @@ const CARD_CONFIGS = {
   golden:     { name:'金罗盘大奖', type:'show', rarity:'legend', job:'design', cost:3, keywords:['work'],      short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
 
   /* ===== 运营岗 10 张 ===== */
-  outreach:   { name:'拉新话术', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-2·3连+1精力', desc:'疑虑 -2；若本回合展示牌已达 3 张，下回合精力 +1（同回合最多 1 次）。', effects:[{t:'reduceDoubt',v:2},{t:'gainEnergyNextIfShows',v:1,n:3,onceTurn:true}] },
-  community:  { name:'社群运营', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-4',        desc:'疑虑 -4。',                                        effects:[{t:'reduceDoubt',v:4}] },
+  outreach:   { name:'拉新话术', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-4·3连+1精力', desc:'疑虑 -4；若本回合展示牌已达 3 张，下回合精力 +1（同回合最多 1 次）。', effects:[{t:'reduceDoubt',v:4},{t:'gainEnergyNextIfShows',v:1,n:3,onceTurn:true}] },
+  community:  { name:'社群运营', type:'show',   rarity:'common', job:'ops', cost:1, keywords:['express'],     short:'疑虑-6',        desc:'疑虑 -6。',                                        effects:[{t:'reduceDoubt',v:6}] },
   report:     { name:'数据报表', type:'skill',  rarity:'common', job:'ops', cost:1, keywords:['competition'], short:'精力+1·抽1',    desc:'精力 +1，抽 1 张。',                               effects:[{t:'gainEnergy',v:1},{t:'drawCard',v:1}] },
-  eventplan:  { name:'活动策划', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-4·抽1',    desc:'疑虑 -4，抽 1 张。',                               effects:[{t:'reduceDoubt',v:4},{t:'drawCard',v:1}] },
+  eventplan:  { name:'活动策划', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-6·抽1',    desc:'疑虑 -6，抽 1 张。',                               effects:[{t:'reduceDoubt',v:6},{t:'drawCard',v:1}] },
   channel:    { name:'渠道合作', type:'skill',  rarity:'fine',   job:'ops', cost:1, keywords:['referral'],    short:'下回合+2精力',  desc:'下回合精力 +2。',                                  effects:[{t:'gainEnergyNext',v:2}] },
-  viral:      { name:'流量裂变', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-5·复制展示', desc:'疑虑 -5；复制本场上一张展示牌的效果。',            effects:[{t:'reduceDoubt',v:5},{t:'copyShow',v:1}] },
-  hacker:     { name:'增长黑客', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-6·每精力牌-1', desc:'疑虑 -6；本场每打 1 张精力牌，疑虑额外 -1。',   effects:[{t:'reduceDoubt',v:6},{t:'scaleByEnergyCard',v:1}] },
+  viral:      { name:'流量裂变', type:'show',   rarity:'fine',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-7·复制展示', desc:'疑虑 -7；复制本场上一张展示牌的效果。',            effects:[{t:'reduceDoubt',v:7},{t:'copyShow',v:1}] },
+  hacker:     { name:'增长黑客', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['project'],     short:'疑虑-8·每精力牌-1', desc:'疑虑 -8；本场每打 1 张精力牌，疑虑额外 -1。',   effects:[{t:'reduceDoubt',v:8},{t:'scaleByEnergyCard',v:1}] },
   private:    { name:'私域沉淀', type:'status', rarity:'rare',   job:'ops', cost:1, keywords:['referral'],    short:'本场技能-1费',  desc:'本场面试：技能牌费用 -1。',                        effects:[{t:'reduceSkillCost',v:1,scope:'battle'}] },
-  livestream: { name:'直播带岗', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['express'],     short:'疑虑-6·≥2精力牌再-3', desc:'疑虑 -6；本场已打 ≥2 张精力牌则额外 -3。',   effects:[{t:'reduceDoubt',v:6},{t:'bonusIfEnergyCards',n:2,v:3}] },
-  mass:       { name:'全民投递', type:'show',   rarity:'legend', job:'ops', cost:3, keywords:['referral'],    short:'疑虑-10·抽2',   desc:'疑虑 -10，抽 2 张。',                              effects:[{t:'reduceDoubt',v:10},{t:'drawCard',v:2}] },
+  livestream: { name:'直播带岗', type:'show',   rarity:'rare',   job:'ops', cost:2, keywords:['express'],     short:'疑虑-8·≥2精力牌再-3', desc:'疑虑 -8；本场已打 ≥2 张精力牌则额外 -3。',   effects:[{t:'reduceDoubt',v:8},{t:'bonusIfEnergyCards',n:2,v:3}] },
+  mass:       { name:'全民投递', type:'show',   rarity:'legend', job:'ops', cost:3, keywords:['referral'],    short:'疑虑-12·抽2',   desc:'疑虑 -12，抽 2 张。',                              effects:[{t:'reduceDoubt',v:12},{t:'drawCard',v:2}] },
 
   /* ===== 数据岗 10 张 ===== */
   abtest:     { name:'A/B测试',  type:'skill',  rarity:'common', job:'data', cost:0, keywords:['project'],     short:'疑虑-1·猜中免伤3', desc:'疑虑 -1（0 费）。宣告下题类型：猜中免疫该题心态伤害并额外疑虑 -3，猜错无惩罚。', effects:[{t:'reduceDoubt',v:1},{t:'guess',mode:'immune',v:3}] },
@@ -3037,7 +3157,8 @@ function doubtToday(baseDoubt, tier){
   const d = currentDay();
   const g = DOUBT_GROWTH[tier] || 0.015;
   let v = Math.max(1, Math.round(baseDoubt * (1 + (d - 1) * g)));
-  if(s && s.mod && s.mod.id === 'grind') v = Math.round(v * 1.15);   // 内卷年：疑虑 +15%
+  // v38: 年景的疑虑系数统一走 doubtMul（原来只有内卷年硬编码 ×1.15）
+  if(s && s.mod && s.mod.doubtMul && s.mod.doubtMul !== 1) v = Math.round(v * s.mod.doubtMul);
   return v;
 }
 // 中小厂的轻机制变体（单次 ±1、低频、可预判，天生适合短战斗）
@@ -3059,17 +3180,26 @@ function newCompany(id){
 }
 
 // ============ 秋招季 ============
-function startSeason(jobId){
+function startSeason(jobId, diffId){
   const job = jobId || 'tech';
+  if(diffId) SELECTED_DIFF = diffId;      // 模拟器/测试可以直接指定难度档
   const jc = JOB_CONFIGS[job];
+  // v35: 池上限要按岗位算。只加初始值不加上限的话，endDay 的 Math.min(上限) 第一天就把它压回去，
+  // 「加池」只生效 24 小时 —— 这正是之前「池 +10 反而比 +6 更差」的原因（不是噪声，是 bug）
+  const poolMax = MIND_POOL_MAX - (job === 'data' ? BALANCE.dataMindPenalty : 0)
+                                + (job === 'product' ? BALANCE.productMindBonus : 0);
   s = { job, day:MAX_DAY, energy:MAX_ENERGY, confidence:MAX_CONFIDENCE,
+        mindPool: poolMax, mindPoolMax: poolMax,
         skillPower:0, stressResist:0, express:0, exp:0, pendingUpgrade:0, focus:0,
         resumeDeck:[...jc.starterDeck],
         market:[], applied:[], offers:[], totalOfferScore:0, deckPool:[...COMPANY_DECK], phase:'playing',
         maxScore:Math.round(Object.keys(COMPANY_CONFIGS).reduce((a,id)=>a+COMPANY_CONFIGS[id].offerScore,0) * RANK_REACH),
         resultShown:false,
-        applyCount:0, interviewCount:0, applyParity:0, confHalf:0, draftCount:0, freeDraftsUsed:0, confLossUsed:false, milestoneDone:{}, penaltyUsed:{}, graveyard:[], draftOptions:null, limitedSeen:false };
-  s.mod = rollSeasonMod();                     // 赛季形势：每局随机，改变整季节奏
+        applyCount:0, interviewCount:0, applyParity:0, confHalf:0, draftCount:0, freeDraftsUsed:0, confLossUsed:false, confFailsUsed:0, milestoneDone:{}, penaltyUsed:{}, graveyard:[], draftOptions:null, limitedSeen:false };
+  s.mod = rollSeasonMod();                     // v39: 难度档（开局选定，不再随机）
+  // v38: 年景对心态池的修正必须放在 mod 落定之后 —— 上面算 poolMax 时还不知道这局抽到什么年
+  const poolDelta = (s.mod && s.mod.poolDelta) || 0;
+  if(poolDelta){ s.mindPoolMax = Math.max(6, s.mindPoolMax + poolDelta); s.mindPool = s.mindPoolMax; }
   if(jc.mainStat) s[jc.mainStat] = 1;          // 标准岗：主修维度开局 +1
   else if(jc.startStat) s[jc.startStat] = 1;   // 进阶岗：没有主修，给 1 点开局补偿（运营必需，实测无补偿 88% 归零）
   b = null;
@@ -3078,7 +3208,7 @@ function startSeason(jobId){
   resetLog();
   log('秋招季开始！岗位：' + jc.name + '（质变『' + MUTATION_INFO[jc.mutation].name + '』）');
   log(MAX_DAY + ' 天倒计时。投递 1 / 面试 ' + interviewCost() + ' / 准备 2 精力。');
-  log(s.mod.icon + '【' + s.mod.name + '】' + s.mod.desc, 'win');
+  log('【' + s.mod.level + ' · ' + s.mod.name + '】' + s.mod.desc, 'win');
   document.getElementById('jobMask').style.display = 'none';
   const dm = document.getElementById('draftMask'); if(dm) dm.style.display = 'none';
   render();
@@ -3368,8 +3498,11 @@ function endDay(){
     if(c.hireProgress >= HIRE_THRESHOLD){
       // 顶流招满不扣信心：失败本身已经不扣了，若招满再扣一次就是「双杀」（老G v6 A-1）
       const isTop = COMPANY_CONFIGS[c.id].tier === 'top';
-      log('「' + COMPANY_CONFIGS[c.id].name + '」招满了！线作废' + (isTop ? '（信心不损）' : '，信心 -1'), 'enemy');
-      s.applied.splice(i,1); if(!isTop) s.confidence--;
+      // v33: 招满扣几点改由 BALANCE.confFullCost 控制（0 = 招满不扣，只在战斗失败时掉信心）
+      const fullCost = isTop ? 0 : BALANCE.confFullCost;
+      log('「' + COMPANY_CONFIGS[c.id].name + '」招满了！线作废' + (fullCost > 0 ? '，信心 -' + fullCost : '（信心不损）'), 'enemy');
+      s.applied.splice(i,1);
+      if(fullCost > 0) s.confidence = Math.max(0, s.confidence - fullCost);
       if(s.graveyard) s.graveyard.push(c.id);
     }
   }
@@ -3393,6 +3526,10 @@ function endDay(){
   }
   s.energy = energyLimit();
   s.focus = 0;
+  // v34: 睡一觉回心态。回多少直接决定「一天能打几场硬仗」，是心态池唯一的止血阀
+  // 回血速度也随年景变（内卷年一天只回 2，缩招年回 4）。这是年景的第四层，也是最容易被忽略的一层
+  const regen = (s.mod && s.mod.regen) ? s.mod.regen : MIND_REGEN_DAY;
+  s.mindPool = Math.min(s.mindPoolMax || MIND_POOL_MAX, (s.mindPool || 0) + regen);
   log('—— 第 ' + (MAX_DAY - s.day) + ' 天结束 ——');
   checkSeasonEnd();
   render();
@@ -3400,7 +3537,8 @@ function endDay(){
 }
 
 function checkSeasonEnd(){
-  if(s.confidence <= 0) s.phase = 'lost';
+  // v34: 心态池见底也算崩盘（对标杀戮尖塔「血量耗尽就是终局」）
+  if(s.confidence <= 0 || (typeof s.mindPool === 'number' && s.mindPool <= 0)) s.phase = 'lost';
   else if(s.day <= 0) s.phase = 'won';
 }
 
@@ -3427,13 +3565,14 @@ function expressDraw(){
 }
 function handSize(){
   let n = HAND_SIZE + expressDraw();
-  if(s.job === 'product' && s.express >= 3) n += 1;   // 质变「思维导图」手牌 +1
+  if(s.job === 'product' && s.express >= BALANCE.productHandAt) n += 1;   // 质变「思维导图」手牌 +1
   if(hasSig('closedBook')) n -= 1;                    // 试卷「闭卷」手牌 −1
   return Math.max(2, n);
 }
 // 抗压力：Lv1 护盾+3 / Lv2 +6 / Lv3 +6（外加每回合 +1，见 startPlayerTurn）
 function resistShield(){
-  return s.stressResist >= 2 ? 6 : s.stressResist * 3;
+  const base = s.stressResist >= 2 ? 6 : s.stressResist * 3;
+  return base + (s.job === 'design' ? BALANCE.designShieldBonus : 0);
 }
 
 function startInterview(index){
@@ -3454,12 +3593,16 @@ function startInterview(index){
   if(spreadPenalty > 0 && s.job === 'ops' && s.milestoneDone && s.milestoneDone['ops15']){
     spreadPenalty = Math.floor(spreadPenalty / 2);
   }
+  // v34: 从赛季心态池领血。池子不够就只能带残血进场 —— 这是「前面打崩了、后面越打越险」的传导路径。
+  // 兜底 1 点是为了不出现 0 血的怪状态（真到 0 由 endDay 的 checkSeasonEnd 判负）。
+  const leadMind = Math.max(1, Math.min(MIND_BATTLE_CAP + (cfg.limited ? 8 : 0), s.mindPool));
   b = {
     companyId: company.id,
     interviewer: (company.interviewer && INTERVIEWER_CONFIGS[company.interviewer]) ? company.interviewer : cfg.interviewer,
     startDoubt: initialDoubt, doubt: initialDoubt,
-    mind: BATTLE_MIND + (cfg.limited ? 8 : 0), maxMind: BATTLE_MIND + (cfg.limited ? 8 : 0),
-    energy: BATTLE_ENERGY, maxEnergy: BATTLE_ENERGY,
+    startMind: leadMind, mind: leadMind, maxMind: leadMind,
+    energy: BATTLE_ENERGY + (s.job === 'product' ? BALANCE.productEnergyBonus : 0),
+    maxEnergy: BATTLE_ENERGY + (s.job === 'product' ? BALANCE.productEnergyBonus : 0),
     limited: !!cfg.limited, limitHire: company.hireProgress,
     shield: resistShield(), shieldCap: 30, regenShield: 0,
     spreadPenalty: spreadPenalty,
@@ -3624,7 +3767,7 @@ function startPlayerTurn(){
   // 上回合遗留的展示牌加成
   if(b.buffNextTurnShow){ b.buffShowValue += b.buffNextTurnShow; b.buffNextTurnShow = 0; }
   // 抗压力 Lv3：每回合结束 +1 护盾（首回合开局不给，等价于上回合结算）
-  if(s.stressResist >= 3 && b.turn > 1) b.shield = Math.min(b.shieldCap, b.shield + 1);
+  if(s.stressResist >= 3 && b.turn > 1) b.shield = Math.min(b.shieldCap, b.shield + 1 + (s.job === 'design' ? BALANCE.designRegen : 0));
   if(b.regenShield && b.shield > 0) b.mind = Math.min(b.maxMind, b.mind + b.regenShield);
   b.rerollUsed = false; b.peekUsed = false; b.mindCardPlayed = false; b.showPlayedThisTurn = false;
   b.showDiscountCount = 0; b.outreachFired = false; b.skillFreeUsed = false; b.skillBonusThisTurn = 0; b.mindBackThisTurn = false;
@@ -3702,7 +3845,7 @@ function playCard(i){
   // 真实产品面的顺序就是「先调研/竞品分析，再收敛方案」——过牌本身不产生削减，必须能托住后面的方案
   if(s.job === 'product' && cfg.type === 'skill'){
     const before = b.skillBonusThisTurn || 0;
-    b.skillBonusThisTurn = Math.min(3, before + 1);
+    b.skillBonusThisTurn = Math.min(BALANCE.productSkillBonusCap, before + BALANCE.productSkillBonusStep);
     if(b.skillBonusThisTurn > before) toast('调研支撑：后续展示牌 −' + b.skillBonusThisTurn);
   }
   if(ENERGY_CARDS.indexOf(id) >= 0) b.energyCardCount++;
@@ -3863,7 +4006,7 @@ function endTurn(){
   if(s.job === 'design' && s.stressResist >= 1 && b.shield > 0 && b.showPlayedThisTurn){
     const rate = s.stressResist >= 3 ? SHIELD_TO_DOUBT : SHIELD_TO_DOUBT * 0.6;
     // 每回合转化上限 4 点：护盾堆到 30 时原来白拿 -9，等于一条不吃精力/手牌的输出线（老G v2 P0-B）
-    const conv = Math.max(1, Math.min(4, Math.floor(b.shield * rate)));
+    const conv = Math.max(1, Math.min(BALANCE.buildUpCap, Math.floor(b.shield * rate)));
     cutDoubt(conv);
     sfx('event:/SFX/Battle/PassiveCut', { damage: conv, pan: 0.25 });
     b.lastBuildup = conv;
@@ -3981,7 +4124,9 @@ function enemyTurn(){
     const ramp = Math.floor((b.turn - 1) / DAMAGE_RAMP_EVERY);
     if(immuneThis) dmg = 0;
     else if(dmg > 0){
-      dmg = Math.max(1, Math.round(dmg * TIER_DMG_MUL[cfg.tier])) + ramp;
+      // v38: 年景伤害系数（内卷年 ×1.30 / 缩招年 ×0.82）——这是让"季"真正决定难度的第二层
+      const modDmg = (s.mod && s.mod.dmgMul) ? s.mod.dmgMul : 1;
+      dmg = Math.max(1, Math.round(dmg * TIER_DMG_MUL[cfg.tier] * modDmg)) + ramp;
       if(ramp > 0) label += '（拖延 +' + ramp + '）';
     }
     sfx('event:/SFX/Battle/Question', { type: q, pan: 0.25 });
@@ -4019,7 +4164,16 @@ function damageMind(v){
   const incoming = v;
   // 老G v4 不足2：单次护盾吸收上限 3 点，超出穿透。
   // 原设计护盾无限吸收，设计岗首场 12→12 零伤；上限 3 后小厂 -1/-2 仍能挡，顶流 -5 会真实掉 2 点
-  if(b.shield > 0){ const a = Math.min(b.shield, v); b.shield -= a; v -= a; }
+  // v34 修：注释从 v4 就写着「上限 3 点」，代码一直是 Math.min(盾, 伤害) 无上限全额吸收。
+  //   伤害 ×1 时看不出来（每回合最多 2-5 点，6 点盾刚好够用；战斗只 3 回合）。
+  //   伤害 ×2 后差别被放大：设计岗 15 季季末心态池全是满的 30，等于完全免伤。
+  // v35: 吸收上限按岗位分。设计岗靠「盾」立身，给它更高的吸收上限；
+  // 其他四岗仍按注释的 3 点 —— 否则等于给所有人发同样的防御，五岗手感会趋同。
+  if(b.shield > 0){
+    const cap = (s.job === 'design') ? BALANCE.designAbsorbCap : BALANCE.shieldAbsorbCap;
+    const absorb = Math.min(b.shield, v, cap);
+    b.shield -= absorb; v -= absorb;
+  }
   b.mind = Math.max(0, b.mind - v);
   // 全吸收与漏伤要能分辨（老G P1-6）
   if(incoming > 0) sfx('event:/SFX/Battle/MindHit', { absorbed: v === 0, pan: -0.15 });
@@ -4098,12 +4252,18 @@ function handleBattleEnd(){
   const won = b.phase === 'won', lost = b.phase === 'lost', timeout = b.phase === 'timeout';
   const cfg = COMPANY_CONFIGS[b.companyId];
   company.doubt = b.doubt;
+  // v34: 这场掉的心态扣回赛季池。只扣「损失量」不能直接覆盖剩余值 ——
+  // 池上限 30、单场只领 12，写成 s.mindPool = b.mind 会把 30 直接砍成 6。
+  if(typeof s.mindPool === 'number'){
+    const lostMind = Math.max(0, (b.startMind || 0) - b.mind);
+    s.mindPool = Math.max(0, s.mindPool - lostMind);
+  }
   if(b.doubt < b.startDoubt) company.strike++; else company.strike = 0;
   let logMsg, logCls = '';
   if(won){
     s.applied.splice(idx,1); s.offers.push(company);
     s.totalOfferScore += cfg.offerScore; company.strike = 0;
-    s.confidence = Math.min(MAX_CONFIDENCE, s.confidence + 1);   // 老G P1-5：拿 offer 回 1 信心
+    s.confidence = Math.min(MAX_CONFIDENCE, s.confidence + BALANCE.confWinGain);   // 老G P1-5：拿 offer 回信心（v33 可关）
     logMsg = ' 拿下「' + cfg.name + '」offer！（+' + cfg.offerScore + ' 分）'; logCls = 'win';
     // 合同「违约金」：录用后信心 -1（每局最多 1 次）
     if(hasSig('penalty') && !(s.penaltyUsed && s.penaltyUsed.penalty)){
@@ -4120,25 +4280,31 @@ function handleBattleEnd(){
     s.applied.splice(idx,1);
     // 修：这里原来存公司名，而补录逻辑把它当 id 用（COMPANY_CONFIGS[name].unlockDay → 崩溃）
     if(s.graveyard) s.graveyard.push(b.companyId);
-    s.confidence = Math.max(0, s.confidence - 1);
-    logMsg = '「' + cfg.name + '」名额招满了，限时面试错过，信心 -1'; logCls = 'enemy';
+    s.confidence = Math.max(0, s.confidence - BALANCE.confFullCost);
+    logMsg = '「' + cfg.name + '」名额招满了，限时面试错过' + (BALANCE.confFullCost > 0 ? '，信心 -' + BALANCE.confFullCost : '（信心不损）'); logCls = 'enemy';
     sfx('event:/SFX/Battle/InterviewFail', { severity: 0.6 });
   } else if(lost){
     // 老G v5 建议4：每季第一次战斗失败免扣信心（容错层）。诊断显示崩盘是「偶发战斗失败→3点信心连环掉光」，
     // 免第一次能打断这条链，且只免一次不会让信心更空转
-    if(!s.confLossUsed){
-      s.confLossUsed = true;
+    const failsUsed = s.confFailsUsed || 0;
+    if(failsUsed < BALANCE.confFailFree){
+      s.confFailsUsed = failsUsed + 1; s.confLossUsed = true;
       logMsg = '「' + cfg.name + '」面试崩了，但稳住了心态，这次没掉信心'; logCls = 'enemy';
     } else if(cfg.tier === 'top'){
-      // 顶流是「挑战」，输了只是这次机会没了（5 分飞了），不掉信心 ——
-      // 否则分段评审让顶流变难后，产品岗会被反复扣光（实测 32% 崩盘）
+      // 顶流是「挑战」，输了只是这次机会没了（5 分飞了）。
       // 顶流失败不清线：company.doubt 已在函数开头存了剩余疑虑、strike 已递增 → 可以再打一次
       // 另外把招聘进度往回退 5：顶流 hireSpeed 6-7，15 点只活 2-3 天，不给缓冲就根本来不及重打
       // （老G v6 A-1 的「保留进度」在代码层早已实现，真正的窄口是存活时间）
+      // v33: 「进度保留」是规则、「免扣信心」是难度开关，两者拆开——关掉开关不等于不给重打机会
       company.hireProgress = Math.max(company.startHire || 0, company.hireProgress - 5);
-      logMsg = '「' + cfg.name + '」终面没过，进度保留（疑虑剩 ' + company.doubt + '），招聘也缓了一缓，还能再投'; logCls = 'enemy';
+      if(BALANCE.confTopFree){
+        logMsg = '「' + cfg.name + '」终面没过，进度保留（疑虑剩 ' + company.doubt + '），招聘也缓了一缓，还能再投'; logCls = 'enemy';
+      } else {
+        s.confidence = Math.max(0, s.confidence - 1);
+        logMsg = '「' + cfg.name + '」终面没过，信心 -1（进度保留，还能再投）'; logCls = 'enemy';
+      }
     } else {
-      s.confidence--;
+      s.confidence = Math.max(0, s.confidence - 1);
       logMsg = '「' + cfg.name + '」面试心态崩了，信心 -1'; logCls = 'enemy';
     }
     sfx('event:/SFX/Battle/InterviewFail', { severity: 1 });
@@ -4191,10 +4357,11 @@ function render(){
   }
   const mbEl = document.getElementById('modBadge');
   if(mbEl && s.mod){
-    mbEl.textContent = s.mod.icon + ' ' + s.mod.name;
+    // v39: 徽章显示难度档编号（A0 最难 → A4 最易），不再显示年景图标
+    mbEl.textContent = s.mod.level + ' ' + s.mod.name;
     mbEl.title = s.mod.desc;
-    mbEl.className = 'mod-badge' + (s.mod.id === 'winter' || s.mod.id === 'grind' ? ' hard'
-                                  : (s.mod.id === 'boom' ? ' easy' : ''));
+    const di = SEASON_MODS.findIndex(m => m.id === s.mod.id);
+    mbEl.className = 'mod-badge' + (di === 0 || di === 1 ? ' hard' : (di >= 3 ? ' easy' : ''));
   }
   renderEnergy();
   const mb = document.getElementById('marketBadge');
@@ -4776,6 +4943,7 @@ function showResult(win){
     '<b style="color:' + meta.color + ';font-size:1.35em">' + meta.text + '</b>' +
     '<br>拿到 offer：' + offers +
     '<br>总分：' + s.totalOfferScore + ' / ' + (s.maxScore || 23) + ' 分' +
+    (s.mod ? '<br>难度：<b>' + s.mod.level + ' · ' + s.mod.name + '</b>' : '') +
     '<br>历史最佳：' + best + (newBest ? ' <b style="color:' + meta.color + '">新纪录！</b>' : '');
   const artBox = document.getElementById('resultArtBox'), art = document.getElementById('resultArt');
   artBox.classList.toggle('lose', !win);
@@ -4827,7 +4995,25 @@ document.getElementById('draftSkip').onclick = skipDraft;
 document.getElementById('deckCancel').onclick = cancelReplace;
 document.getElementById('again').onclick = () => { document.getElementById('mask').style.display='none'; showJobSelect(); };
 
+function renderDiffBar(){
+  const box = document.getElementById('diffList');
+  if(!box) return;
+  box.innerHTML = SEASON_MODS.map(m =>
+    '<div class="diff-chip' + (m.id === SELECTED_DIFF ? ' on' : '') + '" data-diff="' + m.id + '">' +
+      '<span class="dc-lv">' + m.level + '</span><span class="dc-nm">' + m.name + '</span>' +
+      '<span class="dc-tag">' + m.short + ' 疑虑' + m.doubtMul.toFixed(2) + ' 伤害' + m.dmgMul.toFixed(2) + '</span>' +
+    '</div>').join('');
+  box.querySelectorAll('.diff-chip').forEach(el => el.onclick = () => {
+    SELECTED_DIFF = el.dataset.diff;
+    try { localStorage.setItem('qz_diff', SELECTED_DIFF); } catch(e){}
+    renderDiffBar();
+  });
+  const cur = diffById(SELECTED_DIFF);
+  const now = document.getElementById('diffNow'); if(now) now.textContent = cur.level + ' · ' + cur.name;
+  const tip = document.getElementById('diffTip'); if(tip) tip.textContent = cur.desc + '（A0 最难，A4 最易）';
+}
 function renderJobSelect(){
+  renderDiffBar();
   const box = document.getElementById('jobList');
   box.innerHTML = JOB_LIST.map(id => {
     const j = JOB_CONFIGS[id], m = MUTATION_INFO[j.mutation];
@@ -4857,7 +5043,7 @@ document.getElementById('bEndInterview').onclick = endInterview;
 // ============ 新手引导 ============
 const GUIDE = [
   { t:'目标', p:'30 天秋招季。投公司、打面试、拿 offer、冲高分，同时守住「信心」别归零。' },
-  { t:'先选岗位', p:'开局选一个岗位。技术/产品/设计是标准岗（主修一个维度）；运营/数据是进阶岗。岗位决定初始卡组和「质变」被动。' },
+  { t:'先选岗位，再选难度', p:'开局先挑岗位：技术/产品/设计是标准岗（主修一个维度），运营/数据是进阶岗。再挑秋招难度：A0 最难、A4 最易，默认 A2。难度只改两件事——「疑虑」变厚多少、「出题」伤害多痛，不动你的牌。' },
   { t:'书桌与三个屏幕', p:'主界面是一张书桌：点电脑投简历、点手机看已投公司、点便利贴看今日待办。左边台历点开是整季日历（过去的日子会被划掉），台历下面那摞纸点开是你的卡组。' },
   { t:'卡牌战斗', p:'出牌把「疑虑」削到 0 就录用；「护盾」先挡「心态」伤害。打不过点左上「结束面试」止损，疑虑保留。' },
   { t:'面试官招牌技', p:'每家公司的面试官不一样，招牌技也不一样：档案袋「按流程走」、打印机「批量打印/叠印」、电脑「压力面试/蓝屏」、摄像头「全程监控/红灯警告/两阶段」。' },
