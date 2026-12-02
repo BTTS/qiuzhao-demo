@@ -1859,8 +1859,13 @@
   /* ══ v18 屏幕内容铺满: 去掉元素内部缩进 ══════════════════
      之前 .sk-bar/.sk-list 有 left/right:5% 缩进, 露出元素中灰底,
      看起来像"没贴合屏幕"。真实屏幕的 UI 是铺满的, 只在卡片之间留缝。 */
+  /* 屏面底色与背景图里铺的渐变**完全一致**(见 tools/grade_scene_v5.py):
+     背景图屏面 = linear-gradient(180deg,#EAEAE7,#DEDEDA)
+     -> UI 与背景图接缝两侧同色, 不会出现白边。
+     用 180deg(纯竖直)而不是 160deg: 投影元素的局部竖直方向 = 屏幕自身的竖直方向,
+     梯形屏(手机)上这样才对。 */
   .sk-market, .sk-call {
-    background: linear-gradient(160deg, #EAEAE7 0%, #DEDEDA 100%) !important;
+    background: linear-gradient(180deg, #EAEAE7 0%, #DEDEDA 100%) !important;
   }
   .sk-bar {
     left: 0 !important; right: 0 !important; top: 0 !important;
@@ -1913,6 +1918,39 @@
   }
   .jc-tier.adv { background: rgba(214,168,94,.26) !important;
     border-color: rgba(122,84,30,.40) !important; color: #5A3E14 !important; }
+
+  /* ══ v22 屏幕层级修复 ══════════════════════════════════════
+     用户反馈：「屏幕并不是一个正的矩形，但缩放页米色的矩形是一个正的矩形」
+
+     根因(像素级实测):
+       热区 .desk-obj[data-screen] 是**轴对齐矩形**(left/top/width/height),
+       它的 inset box-shadow + ::before 暖光晕画在**屏幕内容之上**
+       (热区 z-index 4 > 投影 UI .scr-fit z-index 3),
+       于是把已经贴合好的**透视梯形**切出一个"顶边水平"的正矩形 -> 米色方块。
+
+     修法:
+       1) 投影 UI(.scr-fit) 永远在最上层 —— 它带 matrix3d, 内容随透视变形
+       2) 热区的轴对齐光效(inset 阴影 / 径向辉光)全部撤掉
+       3) "屏幕在发光"改挂在**已投影**的 .scr-fit 上 -> 光晕跟随屏幕的梯形,
+          不会切出直角
+       4) hover 时热区也不许浮到 UI 上面(.desk-obj:hover{z-index:9} 会抢层级) */
+  .scr-fit { z-index: 5; }
+  .desk-obj[data-screen],
+  .desk-obj[data-screen]:hover { z-index: 4; }
+  /* 轴对齐光效全部撤掉(热区是矩形, 光效必须跟着投影走) */
+  .desk-obj[data-screen]::before { content: none !important; }
+  .desk-obj[data-screen] { box-shadow: none !important; }
+
+  /* 光晕挂在投影层: 中心透明 -> 不给屏幕内容蒙一层土黄, 只在四周留一圈柔和外溢 */
+  .scr-fit::before {
+    content: ''; position: absolute; inset: -9% -7%; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%,
+      rgba(228,214,192,0) 0%, rgba(228,214,192,0) 54%,
+      rgba(228,214,192,.10) 68%, rgba(228,214,192,.20) 82%,
+      rgba(228,214,192,0) 100%);
+  }
+  /* 内容层在光晕之上(子元素 position:absolute + DOM 在后, 天然在上) */
+  .scr-fit > * { z-index: 1; }
 
 </style>
 </head>
@@ -3760,7 +3798,6 @@ function render(){
   document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' 天';
   document.getElementById('deskDeck').textContent = '卡组 ' + s.resumeDeck.length + ' 张';
   renderScreenMini();
-  renderScreenMini();
   document.getElementById('hudScore').textContent = s.totalOfferScore;
   document.getElementById('pendingWrap').style.display = s.pendingUpgrade > 0 ? 'block' : 'none';
   document.getElementById('pendingVal').textContent = s.pendingUpgrade;
@@ -3880,15 +3917,23 @@ function renderMarket(){
 /* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════════
    电脑屏 = 招聘市场页简略; 手机屏 = 已投公司页简略。
    数据与真实页面同源(s.market / s.applied), 所以屏幕内容
-   就是点进去会看到的东西 —— 缩小版, 不是装饰。 */
+   就是点进去会看到的东西 —— 缩小版, 不是装饰。
+   ⚠️ 开局还没选岗位时 s 仍是 undefined —— 这里必须能安全渲染空态,
+      否则主界面两个屏幕是**全空白**(用户看到的就是一块空米色板)。 */
 function renderScreenMini(){
+  var market   = (s && s.market)   ? s.market   : [];
+  var applied  = (s && s.applied)  ? s.applied  : [];
+  var started  = !!s;
+
   // ── 电脑屏: 招聘市场 ──
   var ml = document.getElementById('skMarketList');
   if (ml) {
-    if (!s.market || s.market.length === 0) {
-      ml.innerHTML = '<div class="sk-empty">暂无可投公司<br>明天再来看看</div>';
+    if (market.length === 0) {
+      ml.innerHTML = '<div class="sk-empty">' +
+        (started ? '暂无可投公司<br>明天再来看看' : '这一季还没开始<br>先选个岗位') +
+        '</div>';
     } else {
-      var rows = s.market.slice(0, 3).map(function(c){
+      var rows = market.slice(0, 3).map(function(c){
         var cfg = COMPANY_CONFIGS[c.id];
         var cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));
         var ang = '';
@@ -3906,16 +3951,18 @@ function renderScreenMini(){
       ml.innerHTML = rows;
     }
     var mh = document.querySelector('.sk-market .sk-h');
-    if (mh) mh.textContent = '招聘中 ' + (s.market ? s.market.length : 0);
+    if (mh) mh.textContent = started ? ('招聘中 ' + market.length) : '招聘中';
   }
 
   // ── 手机屏: 已投公司 ──
   var cl = document.getElementById('skCallList');
   if (cl) {
-    if (!s.applied || s.applied.length === 0) {
-      cl.innerHTML = '<div class="sk-empty">还没投公司<br>去市场投一家</div>';
+    if (applied.length === 0) {
+      cl.innerHTML = '<div class="sk-empty">' +
+        (started ? '还没投公司<br>去市场投一家' : '还没投公司<br>先去市场投一家') +
+        '</div>';
     } else {
-      var rows2 = s.applied.slice(0, 2).map(function(c){
+      var rows2 = applied.slice(0, 2).map(function(c){
         var cfg = COMPANY_CONFIGS[c.id];
         var mePct = Math.max(0, Math.min(1, 1 - c.doubt / cfg.doubt));
         var hrPct = Math.max(0, Math.min(1, c.hireProgress / HIRE_THRESHOLD));
@@ -3931,65 +3978,7 @@ function renderScreenMini(){
       cl.innerHTML = rows2;
     }
     var ch = document.querySelector('.sk-call .sk-ch');
-    if (ch) ch.textContent = '面试中 ' + (s.applied ? s.applied.length : 0);
-  }
-}
-
-/* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════════
-   电脑屏 = 招聘市场页简略; 手机屏 = 已投公司页简略。
-   数据与真实页面同源(s.market / s.applied), 所以屏幕内容
-   就是点进去会看到的东西 —— 缩小版, 不是装饰。 */
-function renderScreenMini(){
-  // ── 电脑屏: 招聘市场 ──
-  var ml = document.getElementById('skMarketList');
-  if (ml) {
-    if (!s.market || s.market.length === 0) {
-      ml.innerHTML = '<div class="sk-empty">暂无可投公司<br>明天再来看看</div>';
-    } else {
-      var rows = s.market.slice(0, 3).map(function(c){
-        var cfg = COMPANY_CONFIGS[c.id];
-        var cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));
-        var ang = '';
-        for (var k = 0; k < cells; k++) ang += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
-        var hot = c.deadline <= 1;
-        return '<div class="sk-mrow tier-' + cfg.tier + '">' +
-          '<span class="sk-mname">' + cfg.name + '</span>' +
-          '<span class="sk-mtier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</span>' +
-          '<span class="sk-manger">' + ang + '</span>' +
-          '<div class="sk-mfoot">' +
-            '<span class="sk-mcoin">offer +' + cfg.offerScore + '</span>' +
-            '<span class="sk-mleft' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</span>' +
-          '</div></div>';
-      }).join('');
-      ml.innerHTML = rows;
-    }
-    var mh = document.querySelector('.sk-market .sk-h');
-    if (mh) mh.textContent = '招聘中 ' + (s.market ? s.market.length : 0);
-  }
-
-  // ── 手机屏: 已投公司 ──
-  var cl = document.getElementById('skCallList');
-  if (cl) {
-    if (!s.applied || s.applied.length === 0) {
-      cl.innerHTML = '<div class="sk-empty">还没投公司<br>去市场投一家</div>';
-    } else {
-      var rows2 = s.applied.slice(0, 2).map(function(c){
-        var cfg = COMPANY_CONFIGS[c.id];
-        var mePct = Math.max(0, Math.min(1, 1 - c.doubt / cfg.doubt));
-        var hrPct = Math.max(0, Math.min(1, c.hireProgress / HIRE_THRESHOLD));
-        var low = s.energy < interviewCost();
-        return '<div class="sk-crow">' +
-          '<span class="sk-cname2">' + cfg.name + '</span>' +
-          '<div class="sk-cbar"><i class="me" style="width:' + (mePct*100).toFixed(1) + '%"></i></div>' +
-          '<div class="sk-cbar"><i class="hr" style="width:' + (hrPct*100).toFixed(1) + '%"></i></div>' +
-          '<span class="sk-cnum">剩 ' + c.deadline + ' 天</span>' +
-          '<span class="sk-cgo">' + (low ? '精力不足' : '去面试') + '</span>' +
-          '</div>';
-      }).join('');
-      cl.innerHTML = rows2;
-    }
-    var ch = document.querySelector('.sk-call .sk-ch');
-    if (ch) ch.textContent = '面试中 ' + (s.applied ? s.applied.length : 0);
+    if (ch) ch.textContent = started ? ('面试中 ' + applied.length) : '面试中';
   }
 }
 
@@ -4232,6 +4221,7 @@ function renderJobSelect(){
 }
 function showJobSelect(){
   renderJobSelect();
+  renderScreenMini();          // 开局还没选岗位, 屏幕上先给空态提示(别留空白板)
   document.getElementById('jobMask').style.display = 'flex';
 }
 document.getElementById('bEndTurn').onclick = endTurn;
@@ -4266,6 +4256,8 @@ try { guideSeen = localStorage.getItem('qz_v3_guide2') === '1'; } catch(e) {}
 if (!guideSeen) showGuide();
 showJobSelect();
 </script>
+
+
 
 
 
