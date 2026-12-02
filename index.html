@@ -2350,6 +2350,179 @@
   .cal-title-fit .ct-note.top  { color: #7A4A60; }
   .cal-title-fit .ct-note.end  { color: #A8403A; }
 
+  /* ══ v41 电脑屏招聘列表：三张卡片 → 单行列表 + 可滚动 ═══════════════════
+     原来 .sk-mrow 是两行卡片(名字行 + 绝对定位的 footer), 高度被写死 29%,
+     并且 JS 里 `market.slice(0, 3)` 只渲染前三家 —— A3/A4 有 4 家市场位、
+     限时面试还会 unshift 一家, 多出来的会被**静默吞掉**。
+     同时三张满高卡片在小屏上像「总共就三家」，所以改成单行紧凑列表：
+     一行装下 名字 / 档位 / 疑虑格 / 剩余天数 / offer 分, 行高按条目数自适应,
+     条目超过可视区就滚动(隐藏滚动条, 这块屏太小, 滚动条投影后会变形)。
+     放在文件末尾: 上面 1224/1915/1921 行有同名 .sk-mrow 定义, 这里必须最后生效。 */
+  .sk-market .sk-list {
+    bottom: 13% !important;            /* 给底部「还有 N 家待放」条腾位 */
+    overflow-y: auto; overflow-x: hidden;
+    pointer-events: auto;              /* scr-fit 整体是 none, 不放开就滚不动 */
+    scrollbar-width: none; -ms-overflow-style: none;   /* thin 会被 Chrome 切成 overlay, 干脆全隐藏 */
+  }
+  .sk-market .sk-list::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  /* 底部信息条: 单靠列表条数看不出「本季还有多少家没放」, 这条把答案直接写在屏上 */
+  .sk-mfoot2 {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 13%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 5%;
+    background: linear-gradient(180deg, #E4E4E1 0%, #D6D6D3 100%);
+    border-top: 1px solid rgba(122,118,106,.30);
+    font-size: clamp(6.5px, 0.50vw, 9px); font-weight: 700; color: #6E6A5E;
+    white-space: nowrap; overflow: hidden;
+  }
+  .sk-mfoot2 b { font-weight: 900; color: #A8403A; }
+  .sk-mfoot2 .sk-mf-r { color: #8A8373; }
+  /* 小屏退化: 笔电屏在窄视口下只有 ~95px 宽, 一行塞不下「名字+档位+疑虑格+天数+分」,
+     实测名字会被 flex 压成 0 宽 —— 只剩一个残字。按重要性依次砍: 先砍档位/疑虑格, 再砍分数。
+     点开市场页有完整信息, 这里只要看清「哪几家在招」。 */
+  @media (max-width: 900px) {
+    .sk-market .sk-mrow { gap: 1.6%; padding: 0 2.4% 0 5.6%; }
+    .sk-market .sk-mtier, .sk-market .sk-manger { display: none !important; }
+    .sk-market .sk-mname { font-size: 7.5px; letter-spacing: 0; }
+    .sk-market .sk-mday { font-size: 6.5px; }
+    .sk-mscore { font-size: 6px; padding: 0 3px; }
+    .sk-mfoot2 { font-size: 6px; padding: 0 3%; }
+  }
+  @media (max-width: 620px) {
+    .sk-mscore { display: none !important; }
+    .sk-mfoot2 { font-size: 5.5px; }
+  }
+
+  /* ══ v42 市场页: 三列海报 → 单列列表行 + 可滚动 ═══════════════════════════
+     原来是 grid 3 列大卡片, 一屏三张, 玩家会以为「这一季总共就三家」。
+     实际上池子里还有 40 家在排队, 只是没放出来。
+     改法: 单列列表(两行一条), 在招的排前面、待放的排后面并且灰掉标「第 N 天放出」,
+     整页自然就长出几十行, 必须滚动才能看完 —— 一眼就知道远不止三家。
+     卡片 .poster 的样式保留不动(结算/其他处可能复用), 这里只换 #market 的容器与行。 */
+  #market {
+    display: flex !important; flex-direction: column;
+    grid-template-columns: none !important;
+    gap: 0 !important; padding: 2px 4px 8px !important;
+    align-items: stretch !important;
+  }
+  .mrow {
+    position: relative; display: flex; flex-direction: column; gap: 3px;
+    padding: 10px 12px 9px 14px; border-radius: 4px;
+    border-bottom: 1.5px dashed rgba(43,43,43,.16);
+    cursor: pointer; transition: background .12s, transform .12s;
+  }
+  .mrow:last-child { border-bottom: none; }
+  .mrow:hover { background: rgba(43,43,43,.055); transform: translateX(2px); }
+  /* 左侧档位色条（复用海报的色语言: 小灰/中蓝/大紫/顶绿） */
+  .mrow::before { content: ''; position: absolute; left: 3px; top: 9px; bottom: 9px; width: 3px;
+                  border-radius: 2px; background: #b9ad8d; }
+  .mrow.mid::before   { background: var(--note-blue); }
+  .mrow.big::before   { background: var(--purple); }
+  .mrow.top::before   { background: #7FD6C2; }
+  .mr-top { display: flex; align-items: baseline; gap: 8px; }
+  .mr-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; color: #2B2B2B;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mr-tier { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #4A463C;
+             background: #EDEAE0; border: 1.5px solid rgba(43,43,43,.30); border-radius: 4px; padding: 0 6px;
+             transform: rotate(-2deg); }
+  .mrow.top .mr-tier { background: var(--gold); }
+  .mrow.big .mr-tier { background: var(--purple); }
+  .mrow.mid .mr-tier { background: var(--note-blue); }
+  .mr-days { margin-left: auto; flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: #6E6A5E; }
+  .mr-days.hot { color: #A8403A; background: rgba(200,90,100,.14);
+                 border: 1.5px solid rgba(180,92,82,.42); border-radius: 4px; padding: 0 7px; }
+  .mr-bot { display: flex; align-items: baseline; gap: 10px; font-size: 11.5px; font-weight: 700; color: #6E6A5E; }
+  .mr-mech { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mr-stats { margin-left: auto; flex: 0 0 auto; display: flex; align-items: baseline; gap: 10px; }
+  .mr-coin { color: #8A6320; font-weight: 900; }
+  .mr-anger { display: inline-flex; align-items: flex-end; gap: 1.5px; vertical-align: -1px; }
+  .mr-anger b { width: 5px; height: 9px; border: 1px solid rgba(43,43,43,.42); border-radius: 1px; background: transparent; }
+  .mr-anger b.on { background: #C86A78; border-color: #A8403A; }
+  /* 顶流: 保持黑底白字（原来 .poster.top 就是黑的, 这里保留那层「不一样」的观感）。
+     ⚠️ 必须带 #content 前缀 + !important: 上面有 `#content * { color: var(--txt) }`,
+     那是 ID 选择器(1,0,0), 普通的 .mrow.top .mr-name (0,2,1) 压不过它 ——
+     不放宽就会变成黑底深字, 整行看不见（实测过）。 */
+  #content .mrow.top { background: #2B2B2B !important; border-bottom-color: transparent !important; margin: 3px 0; }
+  #content .mrow.top .mr-name { color: #FFF8E7 !important; }
+  #content .mrow.top .mr-bot,
+  #content .mrow.top .mr-days,
+  #content .mrow.top .mr-mech,
+  #content .mrow.top .mr-stats span { color: #B3AB97 !important; }
+  #content .mrow.top .mr-coin { color: #F0C862 !important; }
+  #content .mrow.top .mr-anger b { border-color: #6D6759 !important; }
+  #content .mrow.top .mr-tier { background: var(--gold) !important; color: #2B2B2B !important; border-color: rgba(246,201,80,.7) !important; }
+  #content .mrow.top:hover { background: #343434 !important; }
+  /* 待放出的公司: 灰掉, 不可点, 只预告「第 N 天」。
+     opacity 别压太低 —— .62 叠在 #6E6A5E 上实测对比度只剩 2.6, 名字读不出来;
+     .74 刚好「明显弱化但看得清」。 */
+  .mrow.locked { cursor: default; opacity: .74; }
+  .mrow.locked:hover { background: transparent; transform: none; }
+  .mrow.locked .mr-name { color: #5F5A4E; }
+  .mrow.locked::before { background: rgba(43,43,43,.18) !important; }
+  .mr-lock { margin-left: auto; flex: 0 0 auto; font-size: 11px; font-weight: 800; color: #7A7365; }
+  .mrow.locked .mr-tier { transform: none; opacity: .8; }
+  /* 分组小标题: 在招 / 待放出 */
+  .mgroup { flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+            padding: 10px 4px 5px; font-size: 11.5px; font-weight: 800; color: #8A8373; }
+  .mgroup::after { content: ''; flex: 1 1 auto; height: 1px; background: rgba(43,43,43,.12); }
+
+  /* 滚动结构照抄面试页: 标题(h3)固定 + 列表内部滚 + 底部信息条常驻。
+     原来市场页是「整页滚」, 几十行的时候标题和底部条都会滚走, 玩家失去上下文。 */
+  #screenOverlay #content[data-page="market"] { height: min(560px, 100vh - 116px) !important; }
+  #content > #page-market.active {
+    display: flex !important; flex-direction: column;
+    overflow: hidden !important;            /* 滚动交给 #market */
+  }
+  #page-market > .sec {
+    flex: 1 1 auto !important; min-height: 0;
+    display: flex; flex-direction: column;
+    margin-bottom: 0;
+  }
+  #page-market > .sec > h3 { flex: 0 0 auto; }
+  #page-market > .sec > #market {
+    flex: 1 1 auto !important; min-height: 0;
+    overflow-y: auto !important; overflow-x: hidden;
+    padding-right: 6px;
+  }
+  #page-market > .sec > #market::-webkit-scrollbar { width: 9px; }
+  #page-market > .sec > #market::-webkit-scrollbar-track { background: rgba(122,118,106,.08); border-radius: 99px; }
+  #page-market > .sec > #market::-webkit-scrollbar-thumb {
+    background: rgba(122,118,106,.38); border-radius: 99px;
+    border: 2px solid transparent; background-clip: padding-box;
+  }
+  #page-market > .sec > #market::-webkit-scrollbar-thumb:hover {
+    background: rgba(122,118,106,.58); background-clip: padding-box;
+  }
+  /* 列表还有没滚出来的内容时, 底边压一层纸色渐隐 —— overlay 滚动条平时看不见,
+     不提示的话玩家会以为「就这几家」。与面试页同一套视觉。 */
+  #page-market > .sec { position: relative; }
+  #page-market > .sec::after {
+    content: ''; position: absolute; left: 0; right: 9px; bottom: 0; height: 46px;
+    pointer-events: none; opacity: 0; transition: opacity .18s;
+    background: linear-gradient(rgba(233,233,229,0), rgba(232,232,228,.92) 70%, rgba(231,231,227,.98));
+  }
+  #page-market > .sec.more::after { opacity: 1; }
+  /* 全空（在招 + 池子都空）时才居中那一句话。
+     注意 flex column 里要 justify-content, 写 align-content 是不生效的（原规则就是错的）。 */
+  #page-market.market-empty-state > .sec > #market {
+    justify-content: center; align-items: center;
+  }
+  .sk-market .sk-mrow {
+    flex-direction: row; align-items: center;
+    gap: 2.6%; padding: 0 3.4% 0 6.4%;
+  }
+  .sk-market .sk-mrow .sk-mname { flex: 1 1 auto; }
+  /* 剩余天数 / offer 分: 新类名, 避开旧 .sk-mleft 的绝对定位。
+     ⚠️ 颜色必须用深色: 浅色主题里 .sk-mrow 的实际背景是 rgb(240,240,237),
+     原来的浅蓝 #A8C2DA 在上面对比度只有 1.9、浅金 #EBD79A 只有 1.4, 等于看不见。 */
+  .sk-mday { flex: 0 0 auto; font-size: clamp(7px, 0.60vw, 10px); font-weight: 800;
+             color: #5F5A4E !important; white-space: nowrap; }
+  .sk-mday.hot { color: #A8403A !important; background: rgba(200,90,100,.18) !important;
+                 border: 1px solid rgba(180,92,82,.45) !important; border-radius: 3px; padding: 0 4px; }
+  .sk-mscore { flex: 0 0 auto; font-size: clamp(6.5px, 0.52vw, 9px); font-weight: 900;
+               color: #7A5418 !important; background: rgba(214,180,90,.20) !important;
+               border: 1px solid rgba(150,110,40,.42) !important; border-radius: 99px;
+               padding: 0 5px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -2420,6 +2593,7 @@
       <div class="scr-fit sk-ui sk-market">
         <div class="sk-bar"><b class="sk-h">招聘中</b><i class="sk-search">搜索</i></div>
         <div class="sk-list" id="skMarketList"></div>
+        <div class="sk-mfoot2" id="skMarketFoot"></div>
       </div>
       <div class="desk-obj" data-obj="laptop-label" style="left:34.44%;top:29.20%;width:29.50%;height:2.0%;">
         <div class="obj-name">投简历</div>
@@ -2469,7 +2643,7 @@
     <!-- 市场页 -->
     <div class="page" id="page-market">
       <div class="sec">
-        <h3>招聘市场 <span class="hint" id="marketHint">点公司投递 · 1 精力</span></h3>
+        <h3>招聘市场 <span class="hint" id="marketHint">点一行投递 · 1 精力</span></h3>
         <div id="market"></div>
       </div>
       <div id="marketFoot"></div>
@@ -4386,7 +4560,7 @@ function render(){
   const mh = document.getElementById('marketHint');
   if(mh){
     const nextFree = s.job === 'ops' && (((s.applyParity || 0) + 1) % 2 === 0);
-    mh.textContent = nextFree ? '人脉免单 · 下一单免精力' : '点公司投递 · 1 精力';
+    mh.textContent = nextFree ? '人脉免单 · 下一单免精力' : '点一行投递 · 1 精力';
   }
   renderStatLine();
   renderTodo();
@@ -4480,43 +4654,83 @@ function renderMarket(){
     }
   }
   const mkPage = document.getElementById('page-market');
-  if(mkPage) mkPage.classList.toggle('market-empty-state', s.market.length === 0);
+  // v42: 空态只在「在招 + 待放」都空时才成立。只要池子里还有公司, 就照常渲染列表,
+  // 否则会把「这批招满了, 但第 5 天还有 12 家要放」显示成一整屏居中的一句话。
+  if(mkPage) mkPage.classList.toggle('market-empty-state', s.market.length === 0 && s.deckPool.length === 0);
+
+  const day0 = currentDay();
+  let html = '';
   if(s.market.length === 0){
-    const day = currentDay();
-    const pend = s.deckPool.map(id => COMPANY_CONFIGS[id].unlockDay || 1).filter(d => d > day);
-    const nextD = pend.length ? Math.min.apply(null, pend) : null;
-    box.innerHTML = '<div class="market-empty">' +
-      (nextD != null
-        ? '这批招满了。第 ' + nextD + ' 天有新公司放出（还有 ' + pend.length + ' 家待放）。'
-        : '本轮公司都投完了，等赛季结算吧。') +
-      '</div>';
-    return;
+    const pend0 = s.deckPool.map(id => COMPANY_CONFIGS[id].unlockDay || 1).filter(d => d > day0);
+    const nextD0 = pend0.length ? Math.min.apply(null, pend0) : null;
+    html += '<div class="mrow" style="cursor:default">' +
+      '<div class="mr-bot" style="margin:0;color:#6E6A5E">' +
+        (nextD0 != null
+          ? '这批招满了。第 ' + nextD0 + ' 天有新公司放出（下面 ' + s.deckPool.length + ' 家等着）。'
+          : '本轮公司都投完了，等赛季结束吧。') +
+      '</div></div>';
   }
-  s.market.forEach((c, i) => {
-    const cfg = COMPANY_CONFIGS[c.id];
-    const cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));  // 1 格 ≈ 18 疑虑
-    let anger = '';
-    for (let k = 0; k < cells; k++) anger += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
-    const hot = c.deadline <= 1;
-    const el = document.createElement('div');
-    el.className = 'poster ' + cfg.tier + (cfg.limited ? ' limited' : '');
-    el.innerHTML =
-      '<div class="p-tier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</div>' +
-      '<div class="p-name">' + cfg.name + '</div>' +
-      /* 回合数按配置算，以后改 startHire 文案自动跟着变（15-11=4 回合）。
-         不加"倒计时关卡"前缀：右上角已有"限时"标签，全称会把这一行挤成两行、把卡片撑高。 */
-      (cfg.limited ? '<div class="p-limit">' + (HIRE_THRESHOLD - cfg.startHire) + ' 回合内招满作废 · 已招 ' + (c.hireProgress || 0) + '/' + HIRE_THRESHOLD + '</div>' : '') +
-      '<div class="p-mech">面试官 · ' + INTERVIEWER_CONFIGS[c.interviewer].name + '（' + INTERVIEWER_CONFIGS[c.interviewer].signature.map(x => SIG_NAME[x.id]).join('/') + '）</div>' +
-      '<div class="p-row">' +
-        '<div class="p-cell"><span class="p-coin"><i></i>offer +' + cfg.offerScore + '</span>' +
-          '<span class="anger">' + anger + '</span></div>' +
-        '<div class="p-cell"><span class="dnum">疑虑 ' + c.doubt + '</span>' +
-          '<span class="p-hire">招 +' + cfg.hireSpeed + '/天</span></div>' +
-      '</div>' +
-      '<div class="p-stamp' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</div>';
-    el.onclick = () => apply(i);
-    box.appendChild(el);
+
+  // ── 在招的: 可点投递 ──
+  if(s.market.length){
+    html += '<div class="mgroup">在招 ' + s.market.length + ' 家 · 点一行投递</div>';
+    s.market.forEach((c, i) => {
+      const cfg = COMPANY_CONFIGS[c.id];
+      const cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));  // 1 格 ≈ 18 疑虑
+      let anger = '';
+      for (let k = 0; k < cells; k++) anger += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
+      const hot = c.deadline <= 1;
+      const iv = INTERVIEWER_CONFIGS[c.interviewer] || INTERVIEWER_CONFIGS.archive;
+      const mech = iv.name + '（' + iv.signature.map(x => SIG_NAME[x.id]).join('/') + '）';
+      html += '<div class="mrow ' + cfg.tier + '" data-i="' + i + '">' +
+        '<div class="mr-top">' +
+          '<span class="mr-name">' + cfg.name + '</span>' +
+          '<span class="mr-tier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</span>' +
+          '<span class="mr-days' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</span>' +
+        '</div>' +
+        '<div class="mr-bot">' +
+          '<span class="mr-mech">' +
+            (cfg.limited ? (HIRE_THRESHOLD - cfg.startHire) + ' 回合内招满作废 · ' : '') + mech +
+          '</span>' +
+          '<span class="mr-stats">' +
+            '<span class="mr-coin">offer +' + cfg.offerScore + '</span>' +
+            '<span class="mr-anger">' + anger + '</span>' +
+            '<span>疑虑 ' + c.doubt + '</span>' +
+            '<span>招 +' + cfg.hireSpeed + '/天</span>' +
+          '</span>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  // ── 待放出的: 灰掉, 只预告第几天 ──
+  // 这一段是「以为只有三家」的正解: 把池子里排队中的公司也列出来, 玩家一眼看到还要排多久。
+  const locked = s.deckPool.slice().sort((a, b) => {
+    const da = COMPANY_CONFIGS[a].unlockDay || 1, db = COMPANY_CONFIGS[b].unlockDay || 1;
+    if(da !== db) return da - db;
+    return COMPANY_CONFIGS[b].offerScore - COMPANY_CONFIGS[a].offerScore;
   });
+  if(locked.length){
+    html += '<div class="mgroup">待放出 ' + locked.length + ' 家</div>';
+    locked.forEach(id => {
+      const cfg = COMPANY_CONFIGS[id];
+      const ud = cfg.unlockDay || 1;
+      html += '<div class="mrow locked ' + cfg.tier + '">' +
+        '<div class="mr-top">' +
+          '<span class="mr-name">' + cfg.name + '</span>' +
+          '<span class="mr-tier">' + TIER_NAME[cfg.tier] + '</span>' +
+          '<span class="mr-lock">' + (ud > day0 ? '第 ' + ud + ' 天放出' : '随时放出') + '</span>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  box.innerHTML = html;
+  box.querySelectorAll('.mrow[data-i]').forEach(el => {
+    el.onclick = () => apply(parseInt(el.dataset.i, 10));
+  });
+  // 重渲染后 scrollTop 归零, 渐隐提示要跟着重算（否则滚过一半再重渲染会留着旧状态）
+  if (typeof refreshScrollHint === 'function') refreshScrollHint();
 }
 
 /* ══ 屏幕迷你版: 点击后页面的缩小简略版 ══════════════════
@@ -4533,30 +4747,55 @@ function renderScreenMini(){
   // ── 电脑屏: 招聘市场 ──
   var ml = document.getElementById('skMarketList');
   if (ml) {
+    // v41: 点击列表任意位置也能打开市场页。.scr-fit 整体 pointer-events:none,
+    // 这层为了能滚轮滚动放开了 pointer-events, 就得自己把点击接回来, 否则点屏没反应。
+    if (!ml.__wired) { ml.__wired = true; ml.addEventListener('click', function(){ openScreen('market'); }); }
     if (market.length === 0) {
       ml.innerHTML = '<div class="sk-empty">' +
         (started ? '暂无可投公司<br>明天再来看看' : '这一季还没开始<br>先选个岗位') +
         '</div>';
     } else {
-      var rows = market.slice(0, 3).map(function(c){
+      // v41: 行高按条目数自适应 —— 3 家时每行 31%, 4 家压到 22.8%, 5 家 17.6%,
+      // 超过可视区就靠 overflow 滚动。原来写死 29% + slice(0,3) 会把第 4 家吞掉。
+      var n = market.length;
+      var rowH = Math.min(31, (100 - (n - 1) * 3) / n);
+      var rows = market.map(function(c){
         var cfg = COMPANY_CONFIGS[c.id];
         var cells = 8, doubtCells = Math.min(cells, Math.ceil(c.doubt / 18));
         var ang = '';
         for (var k = 0; k < cells; k++) ang += '<b class="' + (k < doubtCells ? 'on' : '') + '"></b>';
         var hot = c.deadline <= 1;
-        return '<div class="sk-mrow tier-' + cfg.tier + '">' +
+        return '<div class="sk-mrow tier-' + cfg.tier + '" style="height:' + rowH.toFixed(2) + '%">' +
           '<span class="sk-mname">' + cfg.name + '</span>' +
           '<span class="sk-mtier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</span>' +
           '<span class="sk-manger">' + ang + '</span>' +
-          '<div class="sk-mfoot">' +
-            '<span class="sk-mcoin">offer +' + cfg.offerScore + '</span>' +
-            '<span class="sk-mleft' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</span>' +
-          '</div></div>';
+          '<span class="sk-mday' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + '天</span>' +
+          '<span class="sk-mscore">+' + cfg.offerScore + '</span>' +
+          '</div>';
       }).join('');
       ml.innerHTML = rows;
+      ml.scrollTop = 0;
     }
     var mh = document.querySelector('.sk-market .sk-h');
     if (mh) mh.textContent = started ? ('招聘中 ' + market.length) : '招聘中';
+    // 底部条：本季还剩多少家没放出来 / 下一批哪天
+    var mf = document.getElementById('skMarketFoot');
+    if (mf) {
+      if (!started) {
+        mf.innerHTML = '<span>选个岗位开始</span>';
+      } else {
+        var d0 = currentDay();
+        var pend = s.deckPool.map(function(id){ return COMPANY_CONFIGS[id].unlockDay || 1; })
+                             .filter(function(d){ return d > d0; });
+        if (s.deckPool.length === 0) {
+          mf.innerHTML = '<span>公司池已全部放出</span><span class="sk-mf-r">第 ' + d0 + '/' + MAX_DAY + ' 天</span>';
+        } else {
+          var nextD = Math.min.apply(null, pend);
+          mf.innerHTML = '<span>还有 <b>' + s.deckPool.length + '</b> 家待放</span>' +
+            '<span class="sk-mf-r">' + (isFinite(nextD) ? '第 ' + nextD + ' 天' : '第 ' + d0 + '/' + MAX_DAY + ' 天') + '</span>';
+        }
+      }
+    }
   }
 
   // ── 手机屏: 已投公司 ──
@@ -4801,13 +5040,26 @@ function nextMilestone(day){
 /* 固定窗口里, 列表底部还有没滚出来的内容时压一层渐隐 —— 提示"下面还有"。
    overlay 滚动条平时不可见, 光靠被切断的一行会让玩家以为界面卡住了。 */
 function refreshScrollHint(){
+  // 面试页
   const iv = document.getElementById('page-interview');
-  if(!iv) return;
-  const sec = iv.querySelector('.sec:first-of-type');
-  const list = document.getElementById('applied');
-  if(!sec || !list) return;
-  const more = list.scrollHeight - list.scrollTop - list.clientHeight > 6;
-  sec.classList.toggle('more', more);
+  if(iv){
+    const sec = iv.querySelector('.sec:first-of-type');
+    const list = document.getElementById('applied');
+    if(sec && list){
+      const more = list.scrollHeight - list.scrollTop - list.clientHeight > 6;
+      sec.classList.toggle('more', more);
+    }
+  }
+  // 市场页: v42 改成几十行的长列表后, 没有渐隐就完全看不出下面还有内容
+  const mk = document.getElementById('page-market');
+  if(mk){
+    const sec = mk.querySelector('.sec');
+    const list = document.getElementById('market');
+    if(sec && list){
+      const more = list.scrollHeight - list.scrollTop - list.clientHeight > 6;
+      sec.classList.toggle('more', more);
+    }
+  }
 }
 
 function hurtFoe(){
@@ -4984,8 +5236,8 @@ syncSfxBtn();
 // ============ 事件 ============
 document.querySelectorAll('.desk-obj[data-screen]').forEach(o => o.onclick = () => openScreen(o.dataset.screen));
 document.getElementById('screenClose').onclick = closeScreen;
-// 固定窗口内的两个滚动区：滚的时候更新底部渐隐提示
-['applied'].forEach(id => {
+// 固定窗口内的滚动区：滚的时候更新底部渐隐提示
+['applied', 'market'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('scroll', refreshScrollHint, { passive: true });
 });
