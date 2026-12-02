@@ -2176,20 +2176,37 @@
     box-shadow: 0 0 0 3px rgba(214,168,94,.18);
   }
   .cal-cell.today > .d { font-size: 15px; font-weight: 900; }
+  /* 「今天」挪到右上角：格子底部要留给节点标签（招聘会/顶流/结算） */
   .cal-cell .tagname {
-    position: absolute; right: 5px; bottom: 4px;
-    font-size: 9.5px; font-weight: 900; letter-spacing: .5px;
+    position: absolute; right: 4px; top: 4px;
+    font-size: 9px; font-weight: 900; letter-spacing: .3px;
     color: #FFF8F2; background: #B2564E; border-radius: 3px; padding: 0 4px;
   }
+  /* 节点标签：底部居中，一格最多一个 */
+  .cal-cell .evtag {
+    position: absolute; left: 4px; right: 4px; bottom: 3px; z-index: 2;
+    font-size: 9px; font-weight: 900; letter-spacing: .3px; text-align: center;
+    border-radius: 3px; padding: 0 2px; line-height: 14px;
+    color: #FFF9F0; background: #8A7A5C;
+  }
+  .cal-cell .evtag.fair { background: #B08642; }
+  .cal-cell .evtag.top  { background: #8E5A72; }
+  .cal-cell .evtag.end  { background: #A8403A; }
+  .cal-cell .evtag.batch{ background: #7C7360; }
   /* 每 5 天一个分组小标(左上角淡数字已够, 这里只加一条浅色分隔不做) */
   #calNote {
     margin-top: 12px; padding-top: 10px;
     border-top: 2px dashed rgba(122,118,106,.24);
     font-size: 12.5px; font-weight: 700; color: #4A463C; line-height: 1.9;
     display: flex; gap: 18px; flex-wrap: wrap;
+    margin-bottom: 6px;
   }
   #calNote b { color: #A8403A; }
   #calNote .ok { color: #5B7A5E; }
+  #calNote .nx { margin-left: auto; font-weight: 800; }
+  #calNote .nx.fair { color: #8A6320; }
+  #calNote .nx.top  { color: #7A4A60; }
+  #calNote .nx.end  { color: #A8403A; }
 
   /* 台历 / 纸堆变可点后, 别被 `.desk-obj[data-screen] .obj-name { top:-16% }` 拽走位置 */
   .desk-obj[data-obj="calendar"][data-screen] .obj-name {
@@ -4412,6 +4429,18 @@ function renderDeck(){
 /* ══ 日历页：30 天走到哪了 ══════════════════════════════════
    过去的日子整格划叉，今天就一个红圈，未来的留白。
    currentDay() 是 1 → 30，第 30 天结束结算。 */
+/* 整季里真正会变天的日子。日历页的价值全在这几条上 ——
+   光看「第 N/30 天」标签就知道了，标出节点才知道「还有几天要留精力」。 */
+const CAL_EVENTS = {
+  12: { label:'新一批', cls:'batch' },
+  13: { label:'招聘会', cls:'fair' },
+  14: { label:'招聘会', cls:'fair' },
+  15: { label:'招聘会', cls:'fair' },
+  16: { label:'招聘会', cls:'fair' },
+  26: { label:'顶流',   cls:'top'  },
+  30: { label:'结算',   cls:'end'  },
+};
+
 function renderCalendar(){
   const grid = document.getElementById('calGrid');
   const cnt  = document.getElementById('calCount');
@@ -4421,9 +4450,11 @@ function renderCalendar(){
   let html = '';
   for(let d = 1; d <= MAX_DAY; d++){
     const cls = d < today ? ' past' : (d === today ? ' today' : ' future');
-    html += '<div class="cal-cell' + cls + '">' +
+    const ev = CAL_EVENTS[d];
+    html += '<div class="cal-cell' + cls + (ev ? ' has-ev' : '') + '">' +
       '<span class="d">' + d + '</span>' +
       (d === today ? '<span class="tagname">今天</span>' : '') +
+      (ev ? '<span class="evtag ' + ev.cls + '">' + ev.label + '</span>' : '') +
     '</div>';
   }
   grid.innerHTML = html;
@@ -4431,11 +4462,24 @@ function renderCalendar(){
   const passed = Math.max(0, today - 1), left = Math.max(0, MAX_DAY - today);
   if(cnt) cnt.textContent = '第 ' + today + ' / ' + MAX_DAY + ' 天';
   if(note){
-    note.innerHTML =
+    let html =
       '<span>已过 <b>' + passed + '</b> 天</span>' +
-      '<span>还剩 <b>' + left + '</b> 天</span>' +
-      (left === 0 ? '<span class="ok">今天是最后一天，今晚结算</span>' : '');
+      '<span>还剩 <b>' + left + '</b> 天</span>';
+    // 「下一个节点还有几天」—— 这才是日历页的用处：提前决定要不要留精力
+    const nx = nextMilestone(today);
+    if(nx) html += '<span class="nx ' + nx.cls + '">' + nx.text + '</span>';
+    note.innerHTML = html;
   }
+}
+
+/* 距下一个节点还有几天。招聘会窗口是第 13~16 天，顶流第 26 天放岗。 */
+function nextMilestone(day){
+  if(day < LIMITED_DAY)  return { text:'距招聘会（第 ' + LIMITED_DAY + ' 天）还有 ' + (LIMITED_DAY - day) + ' 天', cls:'fair' };
+  if(day <= LIMITED_DAY + LIMITED_WINDOW - 1)
+                         return { text:'招聘会开到第 ' + (LIMITED_DAY + LIMITED_WINDOW - 1) + ' 天', cls:'fair' };
+  if(day < 26)           return { text:'距顶流放岗（第 26 天）还有 ' + (26 - day) + ' 天', cls:'top' };
+  if(day < MAX_DAY)      return { text:'顶流已放岗，还剩 ' + (MAX_DAY - day) + ' 天', cls:'top' };
+  return { text:'今天是最后一天，今晚结算', cls:'end' };
 }
 
 /* 固定窗口里, 列表底部还有没滚出来的内容时压一层渐隐 —— 提示"下面还有"。
