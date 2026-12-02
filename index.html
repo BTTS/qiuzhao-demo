@@ -504,14 +504,7 @@
     -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   @keyframes tagIn { from { opacity: 0; transform: translateX(-50%) translateY(4px); }
                      to   { opacity: 1; transform: translateX(-50%) translateY(0); } }
-  /* 台历的天数常驻(这是玩家要反复看的信息) */
-  .desk-obj[data-obj="calendar"] .obj-name {
-    display: block; top: -46%; left: 100%; transform: translateX(-50%);
-    background: rgba(12,18,26,.80); color: #E8F1FA;
-    padding: 2px 9px; border-radius: 5px; font-size: 11.5px; font-weight: 900;
-    letter-spacing: 1.6px;
-    border: 1px solid rgba(140,190,225,.26);
-    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  /* 台历的天数不再挂浮标 —— 信息画在台历自己的纸面上(见 v23 段) */
   /* 卡组张数常驻 */
   .desk-obj[data-obj="papers"] .obj-name {
     display: block; top: 34%; left: 100%; transform: translateX(6%);
@@ -2209,9 +2202,6 @@
   #calNote .nx.end  { color: #A8403A; }
 
   /* 台历 / 纸堆变可点后, 别被 `.desk-obj[data-screen] .obj-name { top:-16% }` 拽走位置 */
-  .desk-obj[data-obj="calendar"][data-screen] .obj-name {
-    display: block; top: -46%; left: 100%; transform: translateX(-50%);
-  }
   .desk-obj[data-obj="papers"][data-screen] .obj-name {
     display: block; top: 34%; left: 100%; transform: translateX(6%);
   }
@@ -2232,6 +2222,85 @@
   }
   .offer-note { border-color: rgba(122,118,106,.34) !important; }
   .offer-note .stamp-plus { color: #A8403A !important; }
+
+  /* ══ v23 台历：把日历页的内容画到主界面的台历上 ══════════════════
+     美术侧网格已由 tools/calendar_redraw.py 从 8列x4行 改成 6列x5行(30 天),
+     DOM 这层用 matrix3d 投影到网格外框:
+       .cal-fit        → 30 个格子(数字 / 过去划叉 / 今天红圈 / 节点色条)
+       .cal-title-fit  → 网格上方纸面那条标题带("第 N / 30 天" + 下一个节点)
+     字体大小由 JS 按容器高度算好写进 inline style, 缩放窗口会重算。 */
+  .cal-fit {
+    position: absolute; transform-origin: 0 0;
+    /* ⚠️ 千万别加 will-change: transform —— 它会强制把这层提升成合成层并
+       **预栅格化**成位图, 里面的数字/红圈就全糊了(仿射变换本来是矢量渲染)。*/
+    pointer-events: none; z-index: 5;
+  }
+  .cal-fit .cal-grid {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+  }
+  .cal-fit .dk-cell {
+    position: relative; overflow: visible;
+  }
+  /* ⚠️ 这里的百分比定位是相对**格子自己**(position:relative 的父级),
+     千万别用百分比 padding —— 百分比 padding 按"包含块宽度"算,
+     .cal-fit 的包含块是整张书桌(1200px+), 4% 会变成 48px, 把数字全挤出格子。 */
+  .cal-fit .dk-cell .d {
+    position: absolute; left: 4%; top: 6%;
+    z-index: 2;
+    font-size: 1em; font-weight: 800; line-height: 1;
+    color: #4A4438; letter-spacing: -.2px;
+  }
+  .cal-fit .dk-cell.future .d { color: #8B8373; }
+  .cal-fit .dk-cell.today  .d {
+    color: #9E3A32; font-weight: 900;
+    /* 圈住**数字本身**(不是整格): 格子是 35x15 的扁宽形, 套一个满格椭圆的话
+       数字会挤在椭圆最左端, 看着像圈歪了。直接给数字加圆圈边框更准。 */
+    border: 1.1px solid rgba(168,64,58,.92);
+    border-radius: 50%;
+    padding: 0 3px 1px;
+  }
+  /* 过去的日子: 一道红棕叉(和弹窗日历页同义) */
+  .cal-fit .dk-cell.past::before,
+  .cal-fit .dk-cell.past::after {
+    content: ''; position: absolute; z-index: 1;
+    left: 24%; right: 24%; top: 50%; height: 1.4px;
+    background: rgba(170,76,66,.58); border-radius: 2px;
+  }
+  .cal-fit .dk-cell.past::before { transform: rotate(-27deg); }
+  .cal-fit .dk-cell.past::after  { transform: rotate(27deg); }
+  /* 今天: 红圈由 .d 自带(border-radius:50%), 不占 ::after ——
+     ::before/::after 两个槽位留给"过去的日子"的叉, 免得两套标记打架。 */
+  /* 节点日: 格子底部一条彩色标记(招聘会/顶流/结算/新一批) */
+  .cal-fit .dk-cell .ev {
+    position: absolute; z-index: 3; left: 20%; right: 20%; bottom: 7%;
+    height: 2.2px; border-radius: 2px; background: #8A7A5C;
+  }
+  .cal-fit .dk-cell .ev.fair  { background: #B08642; }
+  .cal-fit .dk-cell .ev.top   { background: #8E5A72; }
+  .cal-fit .dk-cell .ev.end   { background: #A8403A; }
+  .cal-fit .dk-cell .ev.batch { background: #7C7360; }
+
+  /* 标题带: 网格上方的空白纸面 */
+  .cal-title-fit {
+    position: absolute; transform-origin: 0 0;
+    pointer-events: none; z-index: 5;
+  }
+  .cal-title-fit .ct-main {
+    position: absolute; left: 4%; bottom: 12%;
+    font-size: 1em; font-weight: 900; letter-spacing: .6px;
+    color: #46402F; white-space: nowrap; line-height: 1;
+  }
+  .cal-title-fit .ct-note {
+    position: absolute; right: 4%; bottom: 14%;
+    font-size: .62em; font-weight: 800; letter-spacing: .2px;
+    color: #7C7466; white-space: nowrap; line-height: 1;
+  }
+  .cal-title-fit .ct-note.fair { color: #8A6320; }
+  .cal-title-fit .ct-note.top  { color: #7A4A60; }
+  .cal-title-fit .ct-note.end  { color: #A8403A; }
 
 </style>
 </head>
@@ -2268,15 +2337,24 @@
       <!-- 物件热区：坐标 = 背景图内归一化坐标（tools/detect_rects.py 实测）
            图上已有全部美术, 这里只放透明热区 + 屏幕示意 UI -->
 
-      <!-- 台历 · 第几天（点开看整季日历） -->
+      <!-- 台历 · 30 天网格（点开看整季日历）
+           网格本身在美术图里（已由 tools/calendar_redraw.py 改成 6 列 x 5 行）,
+           DOM 这层用 matrix3d 投影上去, 画当天的数字/划叉/红圈/节点标;
+           标题条("第 N / 30 天")投影到网格上方那条空白纸面。
+           → 桌面上不再挂"第 1 / 30 天"的浮标, 信息回到日历自己身上。 -->
       <div class="desk-obj" data-obj="calendar" data-screen="calendar"
-           style="left:11.9%;top:31.8%;width:13.0%;height:15.0%;">
-        <div class="obj-name" id="deskDay">第 1 / 30 天</div>
+           style="left:14.5%;top:33.4%;width:19.2%;height:20.0%;"></div>
+      <div class="cal-fit">
+        <div class="cal-grid" id="calDeskGrid"></div>
+      </div>
+      <div class="cal-title-fit">
+        <b class="ct-main" id="calDeskMain">第 1 / 30 天</b>
+        <span class="ct-note" id="calDeskNote"></span>
       </div>
 
       <!-- 简历纸堆 · 卡组张数（点开看卡组） -->
       <div class="desk-obj" data-obj="papers" data-screen="deck"
-           style="left:10.1%;top:50.0%;width:20.0%;height:14.4%;">
+           style="left:10.1%;top:53.4%;width:20.0%;height:11.0%;">
         <div class="obj-name" id="deskDeck">卡组 8 张</div>
       </div>
 
@@ -4105,8 +4183,8 @@ function render(){
     ib.dataset.zero = s.applied.length ? '0' : '1';
     ib.classList.toggle('zero', s.applied.length === 0);
   }
-  document.getElementById('deskDay').textContent = '第 ' + (MAX_DAY - s.day + 1) + ' / ' + MAX_DAY + ' 天';
   document.getElementById('deskDeck').textContent = '卡组 ' + s.resumeDeck.length + ' 张';
+  if (typeof renderCalendarDesk === 'function') renderCalendarDesk();
   renderScreenMini();
   document.getElementById('hudScore').textContent = s.totalOfferScore;
   document.getElementById('pendingWrap').style.display = s.pendingUpgrade > 0 ? 'block' : 'none';
@@ -4451,7 +4529,7 @@ function renderCalendar(){
   for(let d = 1; d <= MAX_DAY; d++){
     const cls = d < today ? ' past' : (d === today ? ' today' : ' future');
     const ev = CAL_EVENTS[d];
-    html += '<div class="cal-cell' + cls + (ev ? ' has-ev' : '') + '">' +
+    html += '<div class="dk-cell' + cls + (ev ? ' has-ev' : '') + '">' +
       '<span class="d">' + d + '</span>' +
       (d === today ? '<span class="tagname">今天</span>' : '') +
       (ev ? '<span class="evtag ' + ev.cls + '">' + ev.label + '</span>' : '') +
@@ -4470,6 +4548,45 @@ function renderCalendar(){
     if(nx) html += '<span class="nx ' + nx.cls + '">' + nx.text + '</span>';
     note.innerHTML = html;
   }
+}
+
+/* ══ 主界面台历：把日历页的内容画到桌上的台历上 ══════════════════
+   弹窗页是 6 列 x 5 行, 美术里的台历网格也改成了 6 x 5(tools/calendar_redraw.py),
+   这层 DOM 用 matrix3d 投影到那个网格上: 当天的数字 / 过去的叉 / 今天红圈 / 节点色条。
+   标题带("第 N / 30 天" + 下一个节点)投影到网格上方的纸面,
+   桌面上那个浮着的"第 1 / 30 天"标签因此删掉了。 */
+function renderCalendarDesk(){
+  const grid = document.getElementById('calDeskGrid');
+  const main = document.getElementById('calDeskMain');
+  const note = document.getElementById('calDeskNote');
+  if(!grid) return;
+  const today = (typeof s !== 'undefined' && s) ? currentDay() : 1;
+  let html = '';
+  for(let d = 1; d <= MAX_DAY; d++){
+    const cls = d < today ? ' past' : (d === today ? ' today' : ' future');
+    const ev = CAL_EVENTS[d];
+    html += '<div class="dk-cell' + cls + '">' +
+      '<span class="d">' + d + '</span>' +
+      (ev ? '<i class="ev ' + ev.cls + '"></i>' : '') +
+    '</div>';
+  }
+  grid.innerHTML = html;
+  if(main) main.textContent = '第 ' + today + ' / ' + MAX_DAY + ' 天';
+  if(note){
+    const nx = deskMilestone(today);
+    note.className = 'ct-note' + (nx ? ' ' + nx.cls : '');
+    note.textContent = nx ? nx.text : '';
+  }
+}
+
+/* 台历上的下一个节点(比弹窗页那句短, 桌上地方小) */
+function deskMilestone(day){
+  if(day < LIMITED_DAY)  return { text:'距招聘会还有 ' + (LIMITED_DAY - day) + ' 天', cls:'fair' };
+  if(day <= LIMITED_DAY + LIMITED_WINDOW - 1)
+                         return { text:'招聘会进行中', cls:'fair' };
+  if(day < 26)           return { text:'距顶流放岗还有 ' + (26 - day) + ' 天', cls:'top' };
+  if(day < MAX_DAY)      return { text:'顶流已放岗', cls:'top' };
+  return { text:'今晚结算', cls:'end' };
 }
 
 /* 距下一个节点还有几天。招聘会窗口是第 13~16 天，顶流第 26 天放岗。 */
@@ -4698,6 +4815,7 @@ function renderJobSelect(){
 function showJobSelect(){
   renderJobSelect();
   renderScreenMini();          // 开局还没选岗位, 屏幕上先给空态提示(别留空白板)
+  if (typeof renderCalendarDesk === 'function') renderCalendarDesk();  // 台历先画第 1 天
   document.getElementById('jobMask').style.display = 'flex';
 }
 document.getElementById('bEndTurn').onclick = endTurn;
@@ -4754,6 +4872,21 @@ showJobSelect();
     box:{ l:0.7128, t:0.438, w:0.0828, h:0.1817 },
     src:[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]],
     dst:[[0.7307,0.438],[0.7956,0.4508],[0.7764,0.6197],[0.7128,0.6048]]
+    },
+    /* 台历网格: 美术里已画成 6 列 x 5 行(tools/calendar_redraw.py),
+       这里把 30 天的内容投影到那个四边形上。fs = 字号相对"包围盒高度"的比例 */
+    calGrid: {
+    box:{ l:0.1589, t:0.3813, w:0.1682, h:0.152 },
+    src:[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]],
+    dst:[[0.1589,0.4011],[0.3182,0.3813],[0.3271,0.5063],[0.1691,0.5333]],
+    fs:0.115
+    },
+    /* 台历标题带: 网格上方那条空白纸面 */
+    calTitle: {
+    box:{ l:0.1589, t:0.3422, w:0.1593, h:0.0589 },
+    src:[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]],
+    dst:[[0.1589,0.3621],[0.3182,0.3422],[0.3182,0.3813],[0.1589,0.4011]],
+    fs:0.36
     }
   };
 
@@ -4822,6 +4955,32 @@ showJobSelect();
       C,  C2, 0, F
     ];
     el.style.transform = 'matrix3d(' + m.map(function(v){ return v.toFixed(8); }).join(',') + ')';
+    // 字号按容器高度算: 台历格子只有 ~22px 高, 写死 px 会在不同窗口下失衡
+    if (cfg.fs) el.style.fontSize = (cfg.fs * cfg.box.h * CH) + 'px';
+  }
+
+  function applyFitAffine(el, cfg, CW, CH){
+    // 台历用的**仿射**贴合(不是 matrix3d)。
+    // 台历纸面其实几乎是个平行四边形: 上下边宽 245 vs 243 px, 倾斜角 ~7°,
+    // 透视差异不到 1% —— 用 matrix3d 反而让浏览器把里面的**文字栅格化**,
+    // 数字和标题在 1440 宽的屏上糊成一团。仿射(rotate+skew+scale) 下
+    // 文字保持矢量渲染, 清晰得多, 而贴图的误差肉眼不可见。
+    var W = cfg.box.w * CW, Hh = cfg.box.h * CH;
+    var dst = cfg.dst;
+    var tlx = dst[0][0]*CW, tly = dst[0][1]*CH;
+    var trx = dst[1][0]*CW, try_ = dst[1][1]*CH;
+    var blx = dst[3][0]*CW, bly = dst[3][1]*CH;
+    var a = (trx - tlx) / W,  b = (try_ - tly) / W;
+    var c = (blx - tlx) / Hh, d = (bly - tly) / Hh;
+    el.style.left = '0px';
+    el.style.top  = '0px';
+    el.style.width  = W + 'px';
+    el.style.height = Hh + 'px';
+    // CSS matrix(a,b,c,d,e,f): x' = a*x + c*y + e ; y' = b*x + d*y + f
+    el.style.transform = 'matrix(' + [a, b, c, d, tlx, tly].map(function(v){
+      return v.toFixed(8);
+    }).join(',') + ')';
+    if (cfg.fs) el.style.fontSize = (cfg.fs * cfg.box.h * CH) + 'px';
   }
 
   function fitAll(){
@@ -4831,8 +4990,12 @@ showJobSelect();
     if (!CW || !CH) return;
     var elL = document.querySelector('.sk-market');
     var elP = document.querySelector('.sk-call');
+    var elG = document.querySelector('.cal-fit');
+    var elT = document.querySelector('.cal-title-fit');
     if (elL) applyFit(elL, SCREENS.laptop, CW, CH);
     if (elP) applyFit(elP, SCREENS.phone, CW, CH);
+    if (elG) applyFitAffine(elG, SCREENS.calGrid, CW, CH);
+    if (elT) applyFitAffine(elT, SCREENS.calTitle, CW, CH);
   }
 
   // 立即执行 + 轮询: 布局未稳定时 clientWidth 可能为 0, 直接 return 后就再无调用
