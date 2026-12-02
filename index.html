@@ -1227,7 +1227,11 @@
     --panel-2: #262624;   /* R-B = +2 */
     --panel-3: #2E2D2A;   /* R-B = +4 */
     --line-warm: rgba(206,196,178,.22);
-    --txt:      #E4E0D6;  /* R-B = +14 */
+    /* v29: 浅色主题下必须深字。原 #E4E0D6 是深色面板时代的浅字,
+       v27 把 #content 底改成浅纸色后漏改这里 -> 「白底白字」
+       (.memo-name 三个操作名 / #marketFoot span / 面试空态, 对比度 1.22)
+       #3B3527 在 #F6F6F3 上对比度 11.3, 比 #5E5E56 次要文字深一档 */
+    --txt:      #3B3527;  /* R-B = +4 */
     --txt-dim:  #A09C92;  /* R-B = +14 */
     /* 强调色: 暖琥珀金(foe folder 176,141,86) */
     --accent:      #D6A85E;
@@ -1398,7 +1402,7 @@
   .runner.hr { background: #B98A5A !important; border-color: rgba(60,52,40,.5) !important; color: #241C10 !important; }
   .lane-num { color: var(--txt-dim) !important; }
   .race-go { background: rgba(214,168,94,.24) !important; border-color: rgba(214,168,94,.50) !important; color: #F0D5A4 !important; }
-  #pendingWrap { background: rgba(200,154,158,.22) !important; border-color: rgba(200,154,158,.45) !important; color: #E8D6D8 !important; }
+  #pendingWrap { background: rgba(200,154,158,.22) !important; border-color: rgba(200,154,158,.45) !important; color: #8E3A42 !important; }
   .seal { background: rgba(214,168,94,.16) !important; }
 
   /* ── v9 收尾: 标签/标题/HUD 的冷色描边与文字 ────────── */
@@ -1788,6 +1792,18 @@
   .poster .p-line, .poster .p-meta, .memo-desc, .jc-line, .offer-note .on-line { color: #5E5E56 !important; }
   .poster .p-mech { color: #5E5E56 !important; border-top-color: rgba(122,118,106,.20) !important; }
   .poster .p-hire { color: #6E6E64 !important; }
+  /* v29: 8 格 = 1 格 18 点，22 与 34 都只占 2 格，但战斗时长差 1.5 倍。
+     格数留给"还剩多少"的直觉，数字补上精度。
+     卡片内宽只有 ~166px，一行放不下「offer + 格子 + 疑虑 N + 招 N/天」四组
+     （实测「招 +7/天」被挤到折行），所以拆两行：上=offer+格子，下=疑虑+招人速度。 */
+  #content .p-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  #content .p-row .p-cell { display: flex; align-items: center; gap: 8px; }
+  /* 右下角「剩 N 天」印章是 absolute 外挂的，会压住第二行右端 ——
+     给流水留出印章宽度（实测印章最宽 ~46px），右端不顶到边。 */
+  #content .p-row .p-cell + .p-cell { justify-content: flex-start; gap: 10px; padding-right: 46px; }
+  #content .p-row .dnum { font-size: 10.5px; font-weight: 800; color: #6E6A5E;
+    white-space: nowrap; letter-spacing: .2px; }
+  #content .p-row .p-hire { margin-left: 0; white-space: nowrap; }
   .poster .p-stamp { background: rgba(252,252,248,.94) !important;
     border-color: rgba(180,90,96,.50) !important; color: #A8403A !important; }
   .poster .p-limit { background: rgba(200,116,106,.16) !important;
@@ -2186,6 +2202,10 @@
   .cal-cell .evtag.top  { background: #8E5A72; }
   .cal-cell .evtag.end  { background: #A8403A; }
   .cal-cell .evtag.batch{ background: #7C7360; }
+  /* v29: 节点标签 / 「今天」角标也是裸类声明, 会被 `#content *` 抢走颜色。
+     --txt 变深后它们就成了深字压深彩底（实测对比度 2.0-2.6），这里焊死浅字。 */
+  #calGrid .cal-cell .evtag   { color: #FFF9F0 !important; }
+  #calGrid .cal-cell .tagname { color: #FFF8F2 !important; }
   /* 每 5 天一个分组小标(左上角淡数字已够, 这里只加一条浅色分隔不做) */
   #calNote {
     margin-top: 12px; padding-top: 10px;
@@ -3069,7 +3089,7 @@ function fillMarket(){
     s.limitedSeen = true;
     s.market.unshift({ id:'limitedFair', doubt:lc.doubt, hireProgress:lc.startHire, hired:false,
                        strike:0, deadline:2, interviewer:'clock' });
-    log('【限时面试】招聘会只在第 ' + LIMITED_DAY + '~' + (LIMITED_DAY+LIMITED_WINDOW-1) + ' 天开放，招满即止');
+    log('【限时面试】招聘会第 ' + LIMITED_DAY + ' 天开放、第 ' + (LIMITED_DAY + 1) + ' 天截止，招满即止');
   }
   let guard = 0;
   while(s.market.length < marketSize() && s.deckPool.length > 0 && guard++ < 100){
@@ -4311,11 +4331,14 @@ function renderMarket(){
     el.innerHTML =
       '<div class="p-tier">' + (cfg.limited ? '限时' : TIER_NAME[cfg.tier]) + '</div>' +
       '<div class="p-name">' + cfg.name + '</div>' +
-      (cfg.limited ? '<div class="p-limit">倒计时关卡 · 每回合名额 +1，已招 ' + cfg.startHire + '/' + HIRE_THRESHOLD + '</div>' : '') +
+      (cfg.limited ? '<div class="p-limit">倒计时关卡 · 每回合名额 +1，已招 ' + (c.hireProgress || 0) + '/' + HIRE_THRESHOLD + '</div>' : '') +
       '<div class="p-mech">面试官 · ' + INTERVIEWER_CONFIGS[c.interviewer].name + '（' + INTERVIEWER_CONFIGS[c.interviewer].signature.map(x => SIG_NAME[x.id]).join('/') + '）</div>' +
-      '<div class="p-row"><span class="p-coin"><i></i>offer +' + cfg.offerScore + '</span>' +
-        '<span class="anger">' + anger + '</span>' +
-        '<span class="p-hire">招 +' + cfg.hireSpeed + '/天</span></div>' +
+      '<div class="p-row">' +
+        '<div class="p-cell"><span class="p-coin"><i></i>offer +' + cfg.offerScore + '</span>' +
+          '<span class="anger">' + anger + '</span></div>' +
+        '<div class="p-cell"><span class="dnum">疑虑 ' + c.doubt + '</span>' +
+          '<span class="p-hire">招 +' + cfg.hireSpeed + '/天</span></div>' +
+      '</div>' +
       '<div class="p-stamp' + (hot ? ' hot' : '') + '">' + (hot ? '仅剩 ' : '剩 ') + c.deadline + ' 天</div>';
     el.onclick = () => apply(i);
     box.appendChild(el);
@@ -4511,10 +4534,10 @@ function renderDeck(){
    光看「第 N/30 天」标签就知道了，标出节点才知道「还有几天要留精力」。 */
 const CAL_EVENTS = {
   12: { label:'新一批', cls:'batch' },
+  // v29: 实测（连点 16 天）限时关卡在 market 里只活第 13、14 两天（deadline 2），
+  // 第 15 天窗口关闭。原先把 13-16 四天都标「招聘会」是多报，会误导玩家留精力。
   13: { label:'招聘会', cls:'fair' },
-  14: { label:'招聘会', cls:'fair' },
-  15: { label:'招聘会', cls:'fair' },
-  16: { label:'招聘会', cls:'fair' },
+  14: { label:'截止',   cls:'end'  },
   26: { label:'顶流',   cls:'top'  },
   30: { label:'结算',   cls:'end'  },
 };
@@ -4582,18 +4605,20 @@ function renderCalendarDesk(){
 /* 台历上的下一个节点(比弹窗页那句短, 桌上地方小) */
 function deskMilestone(day){
   if(day < LIMITED_DAY)  return { text:'距招聘会还有 ' + (LIMITED_DAY - day) + ' 天', cls:'fair' };
-  if(day <= LIMITED_DAY + LIMITED_WINDOW - 1)
-                         return { text:'招聘会进行中', cls:'fair' };
+  if(day === LIMITED_DAY)      return { text:'招聘会今天开放', cls:'fair' };
+  if(day === LIMITED_DAY + 1)  return { text:'招聘会今天截止', cls:'end' };
   if(day < 26)           return { text:'距顶流放岗还有 ' + (26 - day) + ' 天', cls:'top' };
   if(day < MAX_DAY)      return { text:'顶流已放岗', cls:'top' };
   return { text:'今晚结算', cls:'end' };
 }
 
-/* 距下一个节点还有几天。招聘会窗口是第 13~16 天，顶流第 26 天放岗。 */
+/* 距下一个节点还有几天。
+   ⚠️ LIMITED_WINDOW 只表示「4 天内必放一场」，实际第 13 天必放，
+   投递窗口是 deadline 2 天（第 13、14 天），所以展示只能说这两天。 */
 function nextMilestone(day){
   if(day < LIMITED_DAY)  return { text:'距招聘会（第 ' + LIMITED_DAY + ' 天）还有 ' + (LIMITED_DAY - day) + ' 天', cls:'fair' };
-  if(day <= LIMITED_DAY + LIMITED_WINDOW - 1)
-                         return { text:'招聘会开到第 ' + (LIMITED_DAY + LIMITED_WINDOW - 1) + ' 天', cls:'fair' };
+  if(day === LIMITED_DAY)      return { text:'招聘会今天开放 · 明天截止', cls:'fair' };
+  if(day === LIMITED_DAY + 1)  return { text:'招聘会今天截止', cls:'end' };
   if(day < 26)           return { text:'距顶流放岗（第 26 天）还有 ' + (26 - day) + ' 天', cls:'top' };
   if(day < MAX_DAY)      return { text:'顶流已放岗，还剩 ' + (MAX_DAY - day) + ' 天', cls:'top' };
   return { text:'今天是最后一天，今晚结算', cls:'end' };
