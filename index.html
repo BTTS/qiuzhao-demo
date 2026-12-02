@@ -4529,7 +4529,7 @@ function renderCalendar(){
   for(let d = 1; d <= MAX_DAY; d++){
     const cls = d < today ? ' past' : (d === today ? ' today' : ' future');
     const ev = CAL_EVENTS[d];
-    html += '<div class="dk-cell' + cls + (ev ? ' has-ev' : '') + '">' +
+    html += '<div class="cal-cell' + cls + (ev ? ' has-ev' : '') + '">' +
       '<span class="d">' + d + '</span>' +
       (d === today ? '<span class="tagname">今天</span>' : '') +
       (ev ? '<span class="evtag ' + ev.cls + '">' + ev.label + '</span>' : '') +
