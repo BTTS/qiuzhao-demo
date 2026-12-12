@@ -159,15 +159,16 @@
   .applied-empty .ae-hint { font-size: 12px; color: #8A8373; font-weight: 700; line-height: 1.7; }
   .applied-empty .ae-hint b { color: var(--seal-red); }
   .lane.fin .lane-num { color: #2E7D46 !important; }
-  .lane-num { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: var(--muted); z-index: 2; width: 44px; text-align: right; }
+  .lane-num { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: var(--muted); z-index: 2; width: 44px; text-align: right; white-space: nowrap; }
   .race-warn { font-size: 10.5px; font-weight: 800; color: var(--seal-red); transform: rotate(-2deg); display: inline-block; }
   /* 开局引导标签：只出现在第 1 天的小厂线，颜色淡、不抢正事 */
   .first-tip { font-size: 10px; font-weight: 800; color: var(--gold, #B8860B);
                border: 1.5px dashed currentColor; border-radius: 4px; padding: 0 5px;
                transform: rotate(-2deg); white-space: nowrap; }
   /* 救火信号：名额快见底时贴在名额条上，一眼看出该救哪家（不用自己除） */
-  .fire-tag { position: absolute; right: 52px; top: 50%; transform: translateY(-50%);
-              font-size: 10.5px; font-weight: 900; color: #B86A20; white-space: nowrap; z-index: 4; }
+  /* 救火信号挂到需求说明行：原来 right:52px 让它压在红斜纹条上 */
+  .fire-tag { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid currentColor;
+              border-radius: 4px; font-size: 10.5px; font-weight: 900; color: #B86A20; white-space: nowrap; }
   .fire-tag.hot { color: #B83C32; }
   /* 耐久衰减速度：常驻显示"每天 -N"，让多线取舍能直接按"谁掉得快"排序。
      塞在 race-head 里不新增行——已投窗口固定高度，多一行就少显示一家。 */
@@ -1149,6 +1150,9 @@
   .reward-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.4); }
   .rc-name { color: #E8F2FB; }
   .rc-desc { color: var(--txt-dim); }
+  /* 暗色主题漏补：四个弹窗的标题/副标题原本是浅纸面上的深灰，压在深底上几乎看不见 */
+  #rewardPanel h2, #draftPanel h2, #deckPanel h2, #squadPanel h2 { color: #E8F2FB; }
+  #rewardPanel .draft-sub, #draftPanel .draft-sub, #deckPanel .draft-sub, #squadPanel .draft-sub { color: var(--txt-dim); }
 
   /* ── 暗色主题补齐: 弹窗 / 战斗条 / 海报 / 便条 ───────────── */
   /* 引导弹窗 */
@@ -6049,7 +6053,7 @@ function renderApplied(){
       '<div class="race-drain" data-urgent="' + (gap > 0 ? 1 : 0) + '" title="今晚要交 ' + lineNeed + ' 分，已交 ' + delta + ' 分；缺口扣 ' + gapLoss + ' 名（' + pt.name + '系数 ' + (pt.gapMul || 1) + '），固定衰减 ' + decLoss + ' 名，日结合计 -' + loss + '">' +
         '今晚要交 <b>' + lineNeed + '</b> 分 · 已交 ' + delta +
         (c.fresh ? ' · 今天不考核' :
-          (gap > 0 ? ' · 还差 <b>' + gap + '</b> 分 → 今晚掉 <b class="hc-loss">' + loss + '</b> 名额' : ' · 达标，仍掉 ' + loss + ' 名额')) +
+          (gap > 0 ? ' · 还差 <b>' + gap + '</b> 分 → 今晚掉 <b class="hc-loss">' + loss + '</b> 名额' : ' · 达标，仍掉 ' + loss + ' 名额')) + fireTag +
       '</div>' +
       '<div class="lane rec"><span class="lane-tag">进</span>' +
         '<span class="runner me" style="left:calc(30px + (100% - 87px) * ' + mePct.toFixed(3) + ')"></span>' +
@@ -6057,7 +6061,8 @@ function renderApplied(){
       '<div class="lane fin"><span class="lane-tag">额</span>' +
         (loss > 0 ? '<span class="lane-danger" title="今天日结会扣 ' + loss + ' 名：缺口 ' + gapLoss + ' + 衰减 ' + decLoss + '" style="left:calc(30px + (100% - 87px) * ' + dangerLeft.toFixed(3) + ');width:calc((100% - 87px) * ' + dangerW.toFixed(3) + ')"></span>' : '') +
         '<span class="runner hr" style="left:calc(30px + (100% - 87px) * ' + afterPct.toFixed(3) + ')"></span>' +
-        '<span class="lane-num">' + (loss > 0 ? (hpAfter > 0 ? hp + ' → 明早 ' + hpAfter : hp + ' → 明早归零') : hp) + ' 名</span>' + fireTag + '</div>';
+        '<span class="lane-num" title="' + (loss > 0 ? '今天 ' + hp + ' 名 → 明早 ' + (hpAfter > 0 ? hpAfter + ' 名' : '归零') : '名额 ' + hp + ' 名') + '">' +
+        (loss > 0 ? hp + '→' + hpAfter : hp) + '</span></div>';
     el.querySelector('.race-go').onclick = () => startInterview(i);
     const dealBtn = el.querySelector('.race-deal');
     if(dealBtn) dealBtn.onclick = () => {
