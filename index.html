@@ -811,11 +811,32 @@
   .dc-type { display: inline-block; font-size: 9.5px; font-weight: 800; background: #F0E8D0; border: 1.5px solid rgba(43,43,43,.5);
              border-radius: 3px; padding: 0 5px; margin-left: 5px; }
   .dc-name { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 16px; font-weight: 700; margin-top: 6px; }
+  .dc-dup { font-size: 10px; font-weight: 800; color: #a8761a; margin-top: 3px; }
   .dc-desc { font-size: 10.5px; color: #4a463c; font-weight: 600; line-height: 1.45; margin-top: 5px; min-height: 44px; }
   .dc-kw { font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 5px; }
   #draftSkip { display: block; margin: 18px auto 0; font-size: 12.5px; font-weight: 700; padding: 7px 18px; cursor: pointer;
                background: #F0E8D0; border: 2px solid var(--ink); border-radius: 4px; font-family: inherit; }
   #draftSkip:hover { background: var(--gold); }
+
+  /* 编组出战（方向四：出战位 ↔ 备选库，针对不同公司投不同简历） */
+  #squadMask { position: fixed; inset: 0; z-index: 38; background: rgba(43,43,43,.66); display: none;
+               align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  #squadPanel { position: relative; width: 100%; max-width: 880px; margin: auto; background: #FFFFFF; border: 2.5px solid var(--ink);
+                border-radius: 4px; padding: 22px 24px 18px; box-shadow: 8px 10px 0 rgba(0,0,0,.28); transform: rotate(-0.3deg); }
+  #squadPanel::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(2deg);
+                width: 88px; height: 21px; background: rgba(246,201,80,.55); border-left: 1px dashed rgba(0,0,0,.16); border-right: 1px dashed rgba(0,0,0,.16); }
+  #squadPanel h2 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 21px; text-align: center; margin-bottom: 5px; }
+  #squadPanel .draft-sub { font-size: 11.5px; color: #5f5a4e; text-align: center; margin-bottom: 14px; font-weight: 700; line-height: 1.6; }
+  #squadPanel .draft-sub b { color: var(--seal-red); font-size: 13px; }
+  .squad-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .squad-col { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px;
+               border: 2px dashed rgba(43,43,43,.3); border-radius: 4px; padding: 10px; min-height: 180px; max-height: 46vh; overflow-y: auto; }
+  .squad-col-title { width: 100%; font-size: 12px; font-weight: 800; color: #4a463c; margin-bottom: 4px; text-align: center; }
+  .squad-col-title span { color: var(--seal-red); }
+  .squad-empty { width: 100%; font-size: 11px; color: var(--muted); text-align: center; padding: 30px 10px; }
+  #squadDone { display: block; margin: 16px auto 0; border: 2px solid var(--ink); background: #FFFFFF; border-radius: 6px;
+               padding: 8px 22px; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--ink); }
+  #squadDone:hover { background: #F0E8D0; }
 
   /* 提示条 */
   #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px); background: var(--ink); color: #fff;
@@ -2155,6 +2176,20 @@
     border: 2px solid #F6F6F3; font-size: 12px; font-weight: 900; line-height: 18px;
     text-align: center; letter-spacing: 0;
   }
+  /* 方向一：卡牌强化等级角标（金色，左下角，避开左上 bcost / 右上 bqty） */
+  .bupg {
+    position: absolute; left: -7px; bottom: -9px; min-width: 22px; height: 22px;
+    padding: 0 5px; border-radius: 99px; background: #C89A3A; color: #FFF8F2;
+    border: 2px solid #F6F6F3; font-size: 12px; font-weight: 900; line-height: 18px;
+    text-align: center; letter-spacing: 0;
+  }
+  /* 备选库展示 */
+  .bench-label { font-size: 11px; font-weight: 800; color: #6E6A5E; margin: 8px 0 6px; }
+  .bench-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bench-chip { font-size: 11px; font-weight: 700; color: #4A463C; background: #F0E8D0; border: 1.5px solid rgba(43,43,43,.35); border-radius: 4px; padding: 2px 7px; }
+  .bench-chip i { font-style: normal; color: #a8761a; font-weight: 900; margin-left: 2px; }
+  .hint-btn { font-size: 10.5px; font-weight: 800; padding: 3px 10px; cursor: pointer; background: #FFFFFF; border: 2px solid var(--ink); border-radius: 5px; color: var(--ink); margin-left: 6px; font-family: inherit; }
+  .hint-btn:hover { background: #F0E8D0; }
   #deckNote {
     margin-top: 14px; padding-top: 10px;
     border-top: 2px dashed rgba(122,118,106,.24);
@@ -2336,13 +2371,18 @@
     position: absolute; transform-origin: 0 0;
     pointer-events: none; z-index: 5;
   }
+  /* ⚠️ bottom:12% 会让「第 N / 30 天」压在网格上沿那条**装饰横线**上
+     (美术图里网格顶端 14px 处还有一条分隔线, art y≈394, 标题带底边在 411)。
+     52% = 把字抬到 装饰线 与 螺旋环 之间那段空白纸面上(字底 art 390, 距线 4.5px)。
+     算: 标题带高 0.0589*CH, 仿射纵向压扁 d=0.662,
+         12% → 字底 405(压线) / 52% → 字底 390(净空) */
   .cal-title-fit .ct-main {
-    position: absolute; left: 4%; bottom: 12%;
+    position: absolute; left: 4%; bottom: 66%;
     font-size: 1em; font-weight: 900; letter-spacing: .6px;
     color: #46402F; white-space: nowrap; line-height: 1;
   }
   .cal-title-fit .ct-note {
-    position: absolute; right: 4%; bottom: 14%;
+    position: absolute; right: 4%; bottom: 64%;
     font-size: .62em; font-weight: 800; letter-spacing: .2px;
     color: #7C7466; white-space: nowrap; line-height: 1;
   }
@@ -2706,8 +2746,10 @@
     <div class="page" id="page-deck">
       <div class="sec">
         <h3>我的卡组 <span class="cnt" id="deckCount"></span>
-            <span class="hint">同名卡合并计数 · 上限 10 张</span></h3>
+            <span class="hint">出战位 10 张 · 备选库不限 · 同名牌可强化</span>
+            <button id="btnSquad" class="hint-btn">编组出战</button></h3>
         <div id="deckGrid"></div>
+        <div id="deckBench"></div>
         <div id="deckNote"></div>
       </div>
     </div>
@@ -2822,6 +2864,24 @@
     <p class="draft-sub" id="deckSub"></p>
     <div id="deckList"></div>
     <button id="deckCancel">算了，放弃换卡</button>
+  </div>
+</div>
+
+<div id="squadMask">
+  <div id="squadPanel">
+    <h2>编组出战</h2>
+    <p class="draft-sub" id="squadSub"></p>
+    <div class="squad-cols">
+      <div class="squad-col">
+        <div class="squad-col-title">出战位 <span id="squadActiveCount"></span></div>
+        <div id="squadActive"></div>
+      </div>
+      <div class="squad-col">
+        <div class="squad-col-title">备选库 <span id="squadBenchCount"></span></div>
+        <div id="squadBench"></div>
+      </div>
+    </div>
+    <button id="squadDone">完成编组</button>
   </div>
 </div>
 
@@ -3131,6 +3191,7 @@ function energyLimit(){ return energyCap(); }
 // 评级可达系数：30 天约能拿到全部 offer 的 45%（扩池后自动适配，实测需校准）
 const RANK_REACH = 0.75;  // maxScore = 池子总分 × 可达率（扩池 44 家后实测玩家能拿 71-73 / 池子 99）
 const MAX_DAY = 30, MAX_ENERGY = 7, MAX_CONFIDENCE = 3, MAX_STAT = 3, DECK_SOFT_CAP = 10, EXP_UPGRADE = 8;
+const UPGRADE_CAP = 3;   // 方向一：卡牌强化上限 3 级（实习→转正→主导项目），每级主输出 +1
 /* ===== v33 难度开关：信心系统的四个旋钮 =====
    默认值 = 原有行为（等于没改）。之所以写成对象，是因为这四个数散在 4 处硬编码里，
    模拟器要在同一页面连跑多组对照（回血 1/0、免扣 1/0、招满扣 1/0），散着没法做 AB。
@@ -3366,6 +3427,12 @@ const STAT_NAME = { skillPower:'专业力', stressResist:'抗压力', express:'�
 
 let s, b;
 
+// 方向一：读取某张牌的强化等级（0-UPGRADE_CAP）。强化按「卡 id」全局生效：
+// 手里几张同名牌一起变强，但不再新增同名第 N 张。结算时叠加到主输出（疑虑/护盾/回心态/展示buff）。
+function upg(id){ return (s && s.upgrades && s.upgrades[id]) || 0; }
+// 方向四：这张牌是否已在出战位或备选库里（用于判定「抽到同名牌走强化」）
+function hasCard(id){ return s && (s.resumeDeck.indexOf(id) >= 0 || (s.bench || []).indexOf(id) >= 0); }
+
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
 function doubtToday(baseDoubt, tier){
   // 第 1 天不打折，之后每天按档位系数涨
@@ -3407,6 +3474,7 @@ function startSeason(jobId, diffId){
         mindPool: poolMax, mindPoolMax: poolMax,
         skillPower:0, stressResist:0, express:0, exp:0, pendingUpgrade:0, focus:0,
         resumeDeck:[...jc.starterDeck],
+        bench:[], upgrades:{},   // 方向四·方向一：备选库(出战位之外的持有牌) + 强化等级(按卡 id 记，全局生效)
         market:[], applied:[], offers:[], totalOfferScore:0, deckPool:[...COMPANY_DECK], phase:'playing',
         maxScore:Math.round(Object.keys(COMPANY_CONFIGS).reduce((a,id)=>a+COMPANY_CONFIGS[id].offerScore,0) * RANK_REACH),
         resultShown:false,
@@ -3529,11 +3597,13 @@ function openDraft(){
   box.innerHTML = ids.map((id, i) => {
     const c = CARD_CONFIGS[id];
     const kw = (c.keywords || []).map(k => KW_LABEL[k] || k).join(' · ');
+    const dup = hasCard(id) && upg(id) < UPGRADE_CAP;   // 方向一：抽到同名牌 → 选中会强化
     return '<div class="draft-card ' + (c.rarity || 'common') + '" data-i="' + i + '">' +
       '<div class="dc-rar">' + (RARITY_LABEL[c.rarity] || '普通') + '</div>' +
       '<div><span class="dc-cost">' + c.cost + ' 费</span><span class="dc-type">' +
         ((TYPE_STYLE[c.type] || {}).label || '') + '</span></div>' +
       '<div class="dc-name">' + c.name + '</div>' +
+      (dup ? '<div class="dc-dup">已有同名牌 · 选中强化 +1</div>' : '') +
       '<div class="dc-desc">' + c.desc + '</div>' +
       (kw ? '<div class="dc-kw">关键词：' + kw + '</div>' : '') +
     '</div>';
@@ -3544,8 +3614,8 @@ function openDraft(){
   const sub = document.getElementById('draftSub');
   const isFull = s.resumeDeck.length >= DECK_SOFT_CAP;
   if(sub) sub.textContent = isFull
-    ? '卡组已满 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张加入，再弃掉一张'
-    : '卡组 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张加入';
+    ? '出战位已满 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张：同名牌会强化，新卡进备选库'
+    : '出战位 ' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + ' · 选一张加入（同名牌会强化）';
   document.getElementById('draftMask').style.display = 'flex';
 }
 
@@ -3553,16 +3623,30 @@ function pickDraft(i){
   if(!s.draftOptions) return;
   const id = s.draftOptions[i];
   if(!id) return;
-  if(s.resumeDeck.length >= DECK_SOFT_CAP){
-    s.pendingCard = id;                       // 卡组满：先选弃哪张
+  // 方向一：抽到同名牌 → 强化（数量不变，手里几张同名一起 +1）；满级才允许再新增一张同名
+  if(hasCard(id) && upg(id) < UPGRADE_CAP){
+    s.upgrades[id] = upg(id) + 1;
+    s.draftOptions = null;
     document.getElementById('draftMask').style.display = 'none';
-    openDeckPicker(id);
+    log('攒经历：强化「' + CARD_CONFIGS[id].name + '」→ +' + s.upgrades[id] + '（每张同名主输出 +' + s.upgrades[id] + '）');
+    toast('强化「' + CARD_CONFIGS[id].name + '」→ +' + s.upgrades[id]);
+    render();
+    return;
+  }
+  // 方向四：新牌 → 出战位未满直接加入；已满放进备选库，再弹编组让你决定换上谁
+  if(s.resumeDeck.length >= DECK_SOFT_CAP){
+    s.bench.push(id);
+    s.draftOptions = null;
+    document.getElementById('draftMask').style.display = 'none';
+    log('攒经历：出战位已满，「' + CARD_CONFIGS[id].name + '」放入备选库（现 ' + s.bench.length + ' 张备选）');
+    toast('新卡进备选库，去编组换上它');
+    openSquad();
     return;
   }
   s.resumeDeck.push(id);
   s.draftOptions = null;
   document.getElementById('draftMask').style.display = 'none';
-  log('攒经历，选了「' + CARD_CONFIGS[id].name + '」（卡组 ' + s.resumeDeck.length + ' 张）');
+  log('攒经历，选了「' + CARD_CONFIGS[id].name + '」（出战位 ' + s.resumeDeck.length + ' 张）');
   render();
 }
 
@@ -3620,6 +3704,61 @@ function cancelReplace(){
   render();
 }
 
+/* ===== 方向四：编组出战（出战位 ↔ 备选库）=====
+   出战位 = s.resumeDeck（≤10 张，战斗真正洗进去的）；备选库 = s.bench（持有但没上场的牌）。
+   针对不同公司投不同简历：技术面掏技术牌、群面掏技能牌。 */
+function mergeCounts(arr){
+  const qty = {};
+  (arr || []).forEach(id => { qty[id] = (qty[id] || 0) + 1; });
+  return qty;
+}
+function squadChipHTML(id, extra){
+  const c = CARD_CONFIGS[id];
+  const lv = upg(id);
+  return '<div class="deck-chip ' + (c.rarity || 'common') + '" data-id="' + id + '">' +
+    '<span class="dch-cost">' + c.cost + '</span>' +
+    '<span class="dch-name">' + c.name + '</span>' +
+    '<span class="dch-type">' + ((TYPE_STYLE[c.type] || {}).label || '') + '</span>' +
+    (lv > 0 ? '<span class="dch-extra">+' + lv + '</span>' : '') +
+    (extra ? '<span class="dch-extra">' + extra + '</span>' : '') +
+  '</div>';
+}
+function renderSquad(){
+  const act = document.getElementById('squadActive');
+  const ben = document.getElementById('squadBench');
+  const sub = document.getElementById('squadSub');
+  const ac = mergeCounts(s.resumeDeck);
+  const bc = mergeCounts(s.bench || []);
+  act.innerHTML = Object.keys(ac).map(id => squadChipHTML(id, ac[id] > 1 ? '×' + ac[id] : '')).join('');
+  ben.innerHTML = Object.keys(bc).map(id => squadChipHTML(id, bc[id] > 1 ? '×' + bc[id] : '')).join('') ||
+    '<div class="squad-empty">备选库空着，攒经历得到的新卡会放这里</div>';
+  if(sub) sub.innerHTML = '出战位 <b>' + s.resumeDeck.length + ' / ' + DECK_SOFT_CAP + '</b> 张 · 备选 <b>' + (s.bench || []).length + '</b> 张<br>' +
+    '点「出战位」的牌换下，点「备选库」的牌换上 —— 针对不同公司投不同简历。';
+  act.querySelectorAll('.deck-chip').forEach(el => el.onclick = () => squadUnbench(el.dataset.id));
+  ben.querySelectorAll('.deck-chip').forEach(el => el.onclick = () => squadBench(el.dataset.id));
+  const ac2 = document.getElementById('squadActiveCount');
+  const bc2 = document.getElementById('squadBenchCount');
+  if(ac2) ac2.textContent = s.resumeDeck.length + '/' + DECK_SOFT_CAP;
+  if(bc2) bc2.textContent = (s.bench || []).length ? (s.bench || []).length + ' 张' : '';
+}
+function squadUnbench(id){
+  const idx = s.resumeDeck.indexOf(id);
+  if(idx < 0) return;
+  s.resumeDeck.splice(idx, 1);
+  s.bench.push(id);
+  renderSquad();
+}
+function squadBench(id){
+  if(s.resumeDeck.length >= DECK_SOFT_CAP){ toast('出战位满了，先点一张换下来', 'warn'); return; }
+  const idx = s.bench.indexOf(id);
+  if(idx < 0) return;
+  s.bench.splice(idx, 1);
+  s.resumeDeck.push(id);
+  renderSquad();
+}
+function openSquad(){ renderSquad(); document.getElementById('squadMask').style.display = 'flex'; }
+function closeSquad(){ document.getElementById('squadMask').style.display = 'none'; render(); }
+
 function skipDraft(){
   if(!s.draftOptions) return;
   s.draftOptions = null;
@@ -3643,7 +3782,6 @@ function freeDraftsLeft(){
 function draftCost(){
   if(freeDraftsLeft() > 0) return 0;   // 有免费额度
   const n = s && s.draftCount ? s.draftCount : 0;
-  // 付费换卡保持 2/3/4（封顶 3 实测会让 AI 天天换、分数飙到 68-70，已回滚）
   return n === 0 ? 2 : (n === 1 ? 3 : 4);
 }
 function prepare(type){
@@ -4080,7 +4218,7 @@ function playCard(i){
     if(eff.t === 'reduceDoubt'){
       let v = eff.v;
       if(cfg.type === 'show'){
-        v += b.buffShowValue + s.skillPower;
+        v += b.buffShowValue + s.skillPower + upg(id);   // 方向一：强化等级直接加到展示牌疑虑削减
         if(s.job === 'product' && b.skillBonusThisTurn) v += b.skillBonusThisTurn;
         // 抗压力：护盾 ≥6 时展示牌额外 +1（Lv2）/ +2（Lv3）——把“堆盾”变成一条输出路线
         if(b.shield >= 6){
@@ -4129,19 +4267,19 @@ function playCard(i){
 
 function applyEffect(eff, cardId, cardType){
   switch(eff.t){
-    case 'reduceDoubt': cutDoubt(eff.v); break;
+    case 'reduceDoubt': cutDoubt(eff.v + upg(cardId)); break;
     case 'gainShield': {
       const before = b.shield;
-      b.shield = Math.min(b.shieldCap, b.shield + eff.v);
+      b.shield = Math.min(b.shieldCap, b.shield + eff.v + upg(cardId));
       const gained = b.shield - before;
       if(gained > 0) sfx('event:/SFX/Battle/ShieldGain', { amount: gained, pan: -0.15 });
       break;
     }
-    case 'healMind': b.mind = Math.min(b.maxMind, b.mind + eff.v); break;
+    case 'healMind': b.mind = Math.min(b.maxMind, b.mind + eff.v + upg(cardId)); break;
     case 'drawCard': drawCards(eff.v); break;
     case 'gainEnergy': b.pendingEnergyBonus += eff.v; break;   // 本回合立即到账由 renderBattle 前补
     case 'reduceCost': b.showCostReduction += eff.v; break;
-    case 'buffShow': b.buffShowValue += eff.v; break;
+    case 'buffShow': b.buffShowValue += eff.v + upg(cardId); break;
     /* ---- P1 新增 ---- */
     case 'gainEnergyNext': b.pendingEnergyBonus += eff.v; break;
     case 'gainEnergyNextIfShows': {
@@ -4920,12 +5058,15 @@ function renderDeck(){
   const grid = document.getElementById('deckGrid');
   const cnt  = document.getElementById('deckCount');
   const note = document.getElementById('deckNote');
+  const benchBox = document.getElementById('deckBench');
   if(!grid) return;
   // 过滤掉不在卡表里的 id：数据脏了顶多少显示一张，不能让整个 render() 崩
   const deck = ((s && s.resumeDeck) ? s.resumeDeck : []).filter(id => !!CARD_CONFIGS[id]);
+  const benchDeck = ((s && s.bench) ? s.bench : []).filter(id => !!CARD_CONFIGS[id]);
   if(cnt) cnt.textContent = deck.length ? deck.length + ' / ' + DECK_SOFT_CAP + ' 张' : '';
   if(!deck.length){
     grid.innerHTML = '<div class="deck-empty">还没有牌，开局会给一副初始卡组。</div>';
+    if(benchBox) benchBox.innerHTML = '';
     if(note) note.textContent = '';
     return;
   }
@@ -4949,10 +5090,11 @@ function renderDeck(){
   });
 
   grid.innerHTML = ids.map(id => {
-    const cfg = CARD_CONFIGS[id], ts = TYPE_STYLE[cfg.type];
+    const cfg = CARD_CONFIGS[id], ts = TYPE_STYLE[cfg.type], lv = upg(id);
     return '<div class="bc ' + cfg.type + (deckPick === id ? ' sel' : '') + '" data-card="' + id + '">' +
       '<div class="bcost">' + cfg.cost + '</div>' +
       (qty[id] > 1 ? '<div class="bqty">×' + qty[id] + '</div>' : '') +
+      (lv > 0 ? '<div class="bupg">+' + lv + '</div>' : '') +
       '<div class="btype">' + ts.label + '</div>' +
       '<div class="bname">' + cfg.name + '</div>' +
       '<div class="bshort">' + cfg.short + '</div>' +
@@ -4967,16 +5109,32 @@ function renderDeck(){
     };
   });
 
+  // 备选库：持有但没上场的牌（方向四）
+  if(benchBox){
+    if(benchDeck.length){
+      const bq = {}, bids = [];
+      benchDeck.forEach(id => { if(bq[id] == null){ bq[id] = 0; bids.push(id); } bq[id]++; });
+      benchBox.innerHTML = '<div class="bench-label">备选库（' + benchDeck.length + ' 张，点「编组出战」换上场）</div>' +
+        '<div class="bench-chips">' + bids.map(id => {
+          const c = CARD_CONFIGS[id], lv = upg(id);
+          return '<span class="bench-chip">' + c.name + (lv > 0 ? '<i>+' + lv + '</i>' : '') + (bq[id] > 1 ? '×' + bq[id] : '') + '</span>';
+        }).join('') + '</div>';
+    } else {
+      benchBox.innerHTML = '';
+    }
+  }
+
   if(note){
     if(deckPick && CARD_CONFIGS[deckPick]){
-      const c = CARD_CONFIGS[deckPick];
+      const c = CARD_CONFIGS[deckPick], lv = upg(deckPick);
       note.innerHTML = '<b>' + c.name + '</b>（' + TYPE_STYLE[c.type].label + ' · ' + c.cost + ' 费' +
-        (qty[deckPick] > 1 ? ' · 卡组里有 ' + qty[deckPick] + ' 张' : '') + '）<br>' + c.desc;
+        (qty[deckPick] > 1 ? ' · 卡组里有 ' + qty[deckPick] + ' 张' : '') +
+        (lv > 0 ? ' · 已强化 +' + lv + '（主输出 +' + lv + '）' : '') + '）<br>' + c.desc;
     } else {
       note.innerHTML = (deck.length >= DECK_SOFT_CAP
-          ? '卡组已经满了（' + deck.length + ' / ' + DECK_SOFT_CAP + '），再换卡要先弃掉一张。'
-          : '卡组 ' + deck.length + ' / ' + DECK_SOFT_CAP + ' 张，还没满 —— 攒经历时可以加牌。') +
-        '<br>面试时从这副牌里洗牌抽，抽牌堆空了会把弃牌堆洗回去。牌越薄，抽到关键牌越稳。点一张卡看完整效果。';
+          ? '出战位已满（' + deck.length + ' / ' + DECK_SOFT_CAP + '），新卡会进备选库。'
+          : '出战位 ' + deck.length + ' / ' + DECK_SOFT_CAP + ' 张，还没满。') +
+        ' 攒经历抽到同名牌会强化 +1，新牌可加出战位或存进备选库。';
     }
   }
 }
@@ -5173,13 +5331,16 @@ function renderBattle(){
   b.hand.forEach((id, i) => {
     const cfg = CARD_CONFIGS[id], ts = TYPE_STYLE[cfg.type];
     const cost = getCardCost(id);
+    const lv = upg(id);
     const canPlay = b.phase === 'player' && b.energy >= cost;
     const el = document.createElement('div');
     el.className = 'bc ' + cfg.type + (canPlay ? '' : ' cant');
-    el.title = cfg.desc;
+    el.title = cfg.desc + (lv > 0 ? '（已强化 +' + lv + '）' : '');
     el.style.flexBasis = cardW + 'px';
     el.style.maxWidth = cardW + 'px';
-    el.innerHTML = '<div class="bcost">' + cost + '</div><div class="btype">' + ts.label + '</div><div class="bname">' + cfg.name + '</div><div class="bshort">' + cfg.short + '</div>';
+    el.innerHTML = '<div class="bcost">' + cost + '</div>' +
+      (lv > 0 ? '<div class="bupg">+' + lv + '</div>' : '') +
+      '<div class="btype">' + ts.label + '</div><div class="bname">' + cfg.name + '</div><div class="bshort">' + cfg.short + '</div>';
     if(canPlay) el.onclick = () => playCard(i);
     handBox.appendChild(el);
   });
@@ -5286,6 +5447,8 @@ document.getElementById('btnEndDay').onclick = endDay;
 document.getElementById('btnRestart').onclick = () => showJobSelect();   // 修 bug：原来直接传 MouseEvent 会崩
 document.getElementById('draftSkip').onclick = skipDraft;
 document.getElementById('deckCancel').onclick = cancelReplace;
+document.getElementById('squadDone').onclick = closeSquad;
+document.getElementById('btnSquad').onclick = openSquad;
 document.getElementById('again').onclick = () => { document.getElementById('mask').style.display='none'; showJobSelect(); };
 
 function renderDiffBar(){
